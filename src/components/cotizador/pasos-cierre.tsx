@@ -770,6 +770,7 @@ export function PasoResumen({
               {indiceVariante === opcion.variantes.length - 1 &&
                 (entrada.rapida ? (
                   <AjustePrecioFinal
+                    nombreOpcion={resultado.opciones.length > 1 ? opcion.nombre : null}
                     variante={v}
                     opcion={borrador.entrada.opciones.find((o) => o.id === opcion.id)}
                     alCambiar={(cambios) =>
@@ -945,15 +946,19 @@ export function PasoResumen({
  * mismo, así que llenar una vacía la otra. El aumento se reparte entre los conceptos y así sale en el PDF.
  */
 function AjustePrecioFinal({
+  nombreOpcion,
   variante: v,
   opcion,
   alCambiar,
 }: {
+  /** Con varias opciones cada una se ajusta aparte: sus casillas llevan el nombre para no confundirse. */
+  nombreOpcion: string | null;
   variante: Variante;
   opcion: OpcionCotizacion | undefined;
   alCambiar: (cambios: Pick<OpcionCotizacion, "precioObjetivo" | "aumentoPct">) => void;
 }) {
   const calculado = v.subtotalCalculado ?? v.subtotal;
+  const de = nombreOpcion ? ` · ${nombreOpcion}` : "";
   return (
     <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
       <div>
@@ -964,14 +969,14 @@ function AjustePrecioFinal({
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo
-          etiqueta="Aumentar en porcentaje (%)"
+          etiqueta={`Aumentar en porcentaje (%)${de}`}
           ayuda="Por ejemplo 10 = 10% más sobre el precio calculado."
           opcional
           valor={txt(opcion?.aumentoPct ?? "")}
           alCambiar={(valor) => alCambiar({ aumentoPct: valor, precioObjetivo: "" })}
         />
         <Campo
-          etiqueta="O escribe el precio final (sin IVA)"
+          etiqueta={`O escribe el precio final (sin IVA)${de}`}
           ayuda="Debe ser mayor al calculado; este ajuste no baja el precio."
           opcional
           valor={txt(opcion?.precioObjetivo ?? "")}

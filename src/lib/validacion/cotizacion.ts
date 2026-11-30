@@ -238,13 +238,15 @@ function esquemaEntrada(modo: "borrador" | "completa") {
       )
       .max(50),
   });
-  // La cotización rápida admite pocos conceptos; esto se exige también en el borrador.
+  // La cotización rápida admite pocos conceptos por opción; esto se exige también en el borrador.
   const refinado = objeto.superRefine((entrada, ctx) => {
-    if (entrada.rapida && entrada.levantamiento.filas.length > MAX_CONCEPTOS_RAPIDA) {
+    const porOpcion = new Map<string | undefined, number>();
+    for (const fila of entrada.levantamiento.filas) porOpcion.set(fila.opcionId, (porOpcion.get(fila.opcionId) ?? 0) + 1);
+    if (entrada.rapida && [...porOpcion.values()].some((n) => n > MAX_CONCEPTOS_RAPIDA)) {
       ctx.addIssue({
         code: "custom",
         path: ["levantamiento", "filas"],
-        message: `La cotización rápida admite máximo ${MAX_CONCEPTOS_RAPIDA} conceptos. Para más, usa el asistente completo.`,
+        message: `La cotización rápida admite máximo ${MAX_CONCEPTOS_RAPIDA} conceptos por opción. Para más, usa el asistente completo.`,
       });
     }
   });

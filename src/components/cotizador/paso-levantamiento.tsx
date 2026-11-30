@@ -119,7 +119,7 @@ export function PasoLevantamiento({
   const [pegado, setPegado] = useState<string | null>(null);
   const [filaEncima, setFilaEncima] = useState<string | null>(null);
   const [opcionPorQuitar, setOpcionPorQuitar] = useState<string | null>(null);
-  // Cotización rápida: una sola opción y máximo 3 conceptos, sin pegar de Excel ni importar con IA.
+  // Cotización rápida: máximo 3 conceptos por opción, sin pegar de Excel ni importar con IA.
   const rapida = !!borrador.entrada.rapida;
   const limiteAlcanzado = rapida && filas.length >= MAX_CONCEPTOS_RAPIDA;
 
@@ -228,7 +228,6 @@ export function PasoLevantamiento({
   return (
     <div className="space-y-4">
       <div className="min-w-0 space-y-4">
-        {!rapida && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             {opciones.map((o, i) =>
@@ -285,21 +284,21 @@ export function PasoLevantamiento({
           <p className="text-xs text-muted-foreground">
             Casi siempre basta con una opción. Si el cliente quiere comparar, agrega otra: empieza como copia de la
             actual y de ahí es independiente (agregar, cambiar o quitar conceptos e insumos en una no toca las demás).
-            Cada opción es una página del PDF; su nombre y su foto se capturan en el paso siguiente. Si agregaste una de
-            más, quítala con la ×.
+            Cada opción es una página del PDF; su nombre y su foto se capturan{" "}
+            {rapida ? "debajo de la tabla" : "en el paso siguiente"}. Si agregaste una de más, quítala con la ×.
           </p>
-          <p className="text-xs text-muted-foreground">
-            ¿Todo lo que se vende es de reventa o maquila? Deja esta tabla vacía y captúralo en el paso “Reventa y
-            maquila”.
-          </p>
+          {rapida ? (
+            <p className="text-xs text-muted-foreground">
+              Cotización rápida: máximo {MAX_CONCEPTOS_RAPIDA} conceptos por opción. Cada uno lleva sus insumos del
+              catálogo; el tiempo de desarrollo se captura más abajo.
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              ¿Todo lo que se vende es de reventa o maquila? Deja esta tabla vacía y captúralo en el paso “Reventa” o en
+              “Maquila”.
+            </p>
+          )}
         </div>
-        )}
-        {rapida && (
-          <p className="text-sm text-muted-foreground">
-            Cotización rápida: máximo {MAX_CONCEPTOS_RAPIDA} conceptos. Cada uno lleva sus insumos del catálogo; el
-            tiempo de desarrollo se captura en el paso siguiente.
-          </p>
-        )}
 
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
@@ -481,7 +480,7 @@ export function PasoLevantamiento({
               type="button"
               variant="outline"
               disabled={limiteAlcanzado}
-              title={limiteAlcanzado ? `La cotización rápida admite máximo ${MAX_CONCEPTOS_RAPIDA} conceptos` : undefined}
+              title={limiteAlcanzado ? `La cotización rápida admite máximo ${MAX_CONCEPTOS_RAPIDA} conceptos por opción` : undefined}
               onClick={() => {
                 const fila = filaNueva();
                 ponerFilas([...filas, fila]);
@@ -505,7 +504,7 @@ export function PasoLevantamiento({
             )}
             {limiteAlcanzado && (
               <span className="text-xs text-muted-foreground">
-                Llegaste al máximo de {MAX_CONCEPTOS_RAPIDA} conceptos de la cotización rápida.
+                Llegaste al máximo de {MAX_CONCEPTOS_RAPIDA} conceptos por opción de la cotización rápida.
               </span>
             )}
           </div>

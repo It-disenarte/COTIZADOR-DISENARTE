@@ -17,7 +17,7 @@ export function ElegirModoCotizacion() {
           <Zap className="size-5 text-accent" /> Cotización rápida
         </p>
         <p className="text-sm text-muted-foreground">
-          Hasta 3 conceptos con sus insumos y una sola variable: el tiempo de desarrollo en horas. Solo dos secciones.
+          Hasta 3 conceptos por opción con sus insumos y una sola variable: el tiempo de desarrollo en horas. Solo dos secciones.
         </p>
       </Link>
       <Link

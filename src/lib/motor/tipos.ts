@@ -179,7 +179,7 @@ export type OpcionCotizacion = {
 export type OpcionAnterior = { recetaId: string; precioUnitarioManual?: Numerico | null; imagenId?: string | null };
 
 /**
- * Cotización rápida: máximo 3 conceptos y una sola variable, el tiempo de desarrollo en horas (diseño y
+ * Cotización rápida: máximo 3 conceptos por opción y una sola variable, el tiempo de desarrollo en horas (diseño y
  * producción juntos). El motor ignora el resto de la operación y aplica margen de error, indirectos y utilidad.
  */
 export type CotizacionRapida = { horasDesarrollo: Numerico };

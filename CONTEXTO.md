@@ -228,7 +228,10 @@ encima, el dueño no la quiso así) que pregunta entre **cotización rápida** (
 (`elegir-modo.tsx`). Sigue siendo tipo `fisica`: se reconoce por `entrada.rapida = { horasDesarrollo }` (el asistente cambia solo al
 abrirla), así que usa el mismo PDF, autorización y mensajes.
 
-- **Máximo 3 conceptos**, cada uno con sus insumos del catálogo (se valida también al guardar el borrador). Sin pegar de Excel, IA ni opciones.
+- **Máximo 3 conceptos por opción**, cada uno con sus insumos del catálogo (se valida también al guardar el borrador). Sin pegar de Excel ni IA.
+- **Opciones** (decisión del dueño): igual que en el asistente completo, independientes, cada una con su página del PDF y su
+  precio final. Su nombre, descripción y foto aparecen en la página "Cotización" cuando hay más de una. El tiempo de
+  desarrollo es uno solo y cada opción lo lleva completo.
 - **Una sola variable: el tiempo de desarrollo en horas** (diseño y producción juntos), paso "Tiempo de desarrollo". Cuesta horas × `tarifa_hora_desarrollo`
   (parámetro, $87.50 = $700 ÷ 8, **por confirmar con el dueño**) y se reparte entre los conceptos: no sale como fila al cliente.
 - **Fórmula:** `costo directo × 1.10 (margen de error) × 1.05 (indirectos, parámetro pct_indirectos) ÷ 0.70 (utilidad 30%) × 1.16`.

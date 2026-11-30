@@ -9,7 +9,7 @@ import { datosDelAsistente } from "@/lib/servicios/cotizador-datos";
 
 /**
  * /cotizaciones/nueva = pantalla para elegir entre cotización rápida y asistente completo (publicidad física);
- * ?modo=rapida = cotización rápida (máximo 3 conceptos); ?modo=completa = asistente completo;
+ * ?modo=rapida = cotización rápida (máximo 3 conceptos por opción); ?modo=completa = asistente completo;
  * ?tipo=digital = Digitalización.
  */
 export default async function PaginaNuevaCotizacion({ searchParams }: PageProps<"/cotizaciones/nueva">) {
@@ -49,7 +49,7 @@ export default async function PaginaNuevaCotizacion({ searchParams }: PageProps<
           {digital
             ? "Página web, identidad de marca, redes sociales y Google. El borrador se guarda solo."
             : rapida
-              ? "Hasta 3 conceptos con sus insumos y el tiempo de desarrollo en horas. El borrador se guarda solo."
+              ? "Hasta 3 conceptos por opción con sus insumos y el tiempo de desarrollo en horas. El borrador se guarda solo."
               : "Publicidad física: señalética, impresión, rotulación y corte láser. El borrador se guarda solo."}
         </p>
       </header>

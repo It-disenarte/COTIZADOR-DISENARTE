@@ -12,9 +12,11 @@ type Props = {
   borrador: BorradorCotizacion;
   cambiar: (cambios: (b: BorradorCotizacion) => BorradorCotizacion) => void;
   asegurarGuardado: () => Promise<string | null>;
+  /** Cotización rápida: solo nombre, descripción y foto (entrega y envío no van aquí). */
+  soloOpciones?: boolean;
 };
 
-export function PasoOpciones({ borrador, cambiar, asegurarGuardado }: Props) {
+export function PasoOpciones({ borrador, cambiar, asegurarGuardado, soloOpciones = false }: Props) {
   const opciones = borrador.entrada.opciones;
 
   const editarOpcion = (id: string, cambios: Partial<OpcionCotizacion>) =>
@@ -31,8 +33,8 @@ export function PasoOpciones({ borrador, cambiar, asegurarGuardado }: Props) {
       <div>
         <h3 className="font-medium">Opciones de la propuesta</h3>
         <p className="text-sm text-muted-foreground">
-          Cada opción es una página del PDF con su tabla de precios. Los insumos de cada concepto se ponen en el paso
-          Levantamiento; aquí va cómo se presenta al cliente.
+          Cada opción es una página del PDF con su tabla de precios. Los insumos se ponen en la tabla de conceptos;
+          aquí va cómo se presenta al cliente.
         </p>
       </div>
 
@@ -96,36 +98,38 @@ export function PasoOpciones({ borrador, cambiar, asegurarGuardado }: Props) {
         <p className="text-sm text-muted-foreground">Agrega una opción desde el paso Levantamiento.</p>
       )}
 
-      <Card>
-        <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="tiempo">Tiempo estimado</Label>
-            <Input
-              id="tiempo"
-              value={txt(borrador.entrada.tiempoEstimado)}
-              onChange={(e) => cambiar((b) => ({ ...b, entrada: { ...b.entrada, tiempoEstimado: e.target.value } }))}
-              placeholder="5-7 días"
-            />
-            <p className="text-xs text-muted-foreground">
-              Un solo texto para todo el proyecto (diseño, producción e instalación juntos). Tú lo escribes; no se
-              calcula de los días que captures en Operación. Se repite igual en cada página del PDF.
-            </p>
-          </div>
-          <div className="pt-8">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={borrador.entrada.incluyeEnvio}
-                onChange={(e) => cambiar((b) => ({ ...b, entrada: { ...b.entrada, incluyeEnvio: e.target.checked } }))}
+      {!soloOpciones && (
+        <Card>
+          <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="tiempo">Tiempo estimado</Label>
+              <Input
+                id="tiempo"
+                value={txt(borrador.entrada.tiempoEstimado)}
+                onChange={(e) => cambiar((b) => ({ ...b, entrada: { ...b.entrada, tiempoEstimado: e.target.value } }))}
+                placeholder="5-7 días"
               />
-              Incluye envío
-            </label>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Márcalo si se manda el material aunque no haya instalación: así se calculan viáticos, gasolina y
-              casetas del viaje de entrega en el paso de Operación.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+              <p className="text-xs text-muted-foreground">
+                Un solo texto para todo el proyecto (diseño, producción e instalación juntos). Tú lo escribes; no se
+                calcula de los días que captures en Operación. Se repite igual en cada página del PDF.
+              </p>
+            </div>
+            <div className="pt-8">
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={borrador.entrada.incluyeEnvio}
+                  onChange={(e) => cambiar((b) => ({ ...b, entrada: { ...b.entrada, incluyeEnvio: e.target.checked } }))}
+                />
+                Incluye envío
+              </label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Márcalo si se manda el material aunque no haya instalación: así se calculan viáticos, gasolina y
+                casetas del viaje de entrega en el paso de Operación.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { calcular, type EntradaCotizacion, type Snapshot } from "@/lib/motor";
+import { agregarOpcionCopiando } from "@/lib/cotizador/estado";
+import { calcular, type EntradaCotizacion, type EntradaNormalizada, type Snapshot } from "@/lib/motor";
 import { EntradaBorrador, EntradaCotizacion as EsquemaEntrada, problemaDeEntrada } from "@/lib/validacion/cotizacion";
 
-// Cotización rápida: hasta 3 conceptos y una sola variable, el tiempo de desarrollo en horas.
+// Cotización rápida: hasta 3 conceptos por opción y una sola variable, el tiempo de desarrollo en horas.
 
 const VINIL = "11111111-1111-4111-8111-111111111111";
 
@@ -127,6 +128,21 @@ describe("Cotización rápida: validación", () => {
     expect(problemaDeEntrada(entradaRapida("8", cuatro.slice(0, 3)))).toBeNull();
     expect(problemaDeEntrada(entradaRapida("8", cuatro))?.mensaje).toMatch(/máximo 3 conceptos/);
     expect(EntradaBorrador.safeParse(entradaRapida("8", cuatro)).success).toBe(false);
+  });
+
+  it("el máximo es por opción: la copia de una opción llena se acepta, un cuarto concepto en cualquiera no", () => {
+    const base = entradaRapida("8", cuatro.slice(0, 3).map((f) => ({ ...f, opcionId: "o1" }))) as unknown as EntradaNormalizada;
+    const dos = agregarOpcionCopiando(base, base.opciones[0], { id: "o2", nombre: "Opción 2", materiales: {} });
+    expect(problemaDeEntrada(dos)).toBeNull();
+    expect(EntradaBorrador.safeParse(dos).success).toBe(true);
+
+    const opciones = calcular(dos as unknown as EntradaCotizacion, snapshot).opciones;
+    // Cada opción es una propuesta completa: lleva las horas enteras, no repartidas entre las dos.
+    expect(opciones.map((o) => o.variantes[0].desglose.diseno)).toEqual(["700.00", "700.00"]);
+
+    const cuarto = { ...concepto("x", "Cuarto"), opcionId: "o2" };
+    const pasada = { ...dos, levantamiento: { ...dos.levantamiento, filas: [...dos.levantamiento.filas, cuarto] } };
+    expect(EntradaBorrador.safeParse(pasada).success).toBe(false);
   });
 
   it("exige el tiempo de desarrollo para calcular, pero deja guardar el borrador sin él", () => {

@@ -324,10 +324,24 @@ export function AsistenteCotizacion({
         {clave === "opciones" && (
           <PasoOpciones borrador={borrador} cambiar={cambiar} asegurarGuardado={() => guardar({ avisar: true })} />
         )}
+        {/* En la rápida no hay paso de opciones: nombre y foto salen aquí cuando hay más de una (o falta el nombre). */}
+        {clave === "cotizacion" && (borrador.entrada.opciones.length > 1 || !borrador.entrada.opciones[0]?.nombre.trim()) && (
+          <PasoOpciones
+            borrador={borrador}
+            cambiar={cambiar}
+            asegurarGuardado={() => guardar({ avisar: true })}
+            soloOpciones
+          />
+        )}
         {clave === "operacion" && <PasoOperacion borrador={borrador} cambiar={cambiar} snapshot={snapshot} />}
         {clave === "cotizacion" && (
           <section className="space-y-3">
             <h2 className="text-lg font-semibold">Tiempo de desarrollo</h2>
+            {borrador.entrada.opciones.length > 1 && (
+              <p className="text-sm text-muted-foreground">
+                Es uno solo para toda la cotización: cada opción lleva estas mismas horas en su precio.
+              </p>
+            )}
             <PasoTiempoRapida borrador={borrador} cambiar={cambiar} snapshot={snapshot} />
           </section>
         )}
