@@ -28,6 +28,8 @@ const ListaCostosIa = z.object({
         coincideCon: z.string().max(200),
         confianza: z.number().min(0).max(1),
         nota: z.string().max(500),
+        incluyeIva: z.boolean().default(false),
+        incluyeUtilidad: z.boolean().default(false),
       }),
     )
     .max(500),
@@ -48,15 +50,17 @@ const ESQUEMA = {
           fila: { type: "integer", description: "Número de fila del Excel (el que va antes de los dos puntos); en PDF, 0." },
           seccion: { type: "string", description: "Título de la sección o tabla donde está el renglón; vacío si no hay." },
           nombre: { type: "string", description: "Nombre del material tal como viene en el archivo." },
-          costo: { type: "number", description: "Costo unitario SIN IVA y SIN utilidad, copiado exacto del archivo." },
+          costo: { type: "number", description: "Precio o costo unitario copiado exacto del archivo, sin hacer cuentas." },
           columnaCosto: { type: "string", description: "Encabezado de la columna de donde sacaste el costo." },
           unidad: { type: "string", enum: [...UNIDADES_IA] },
           anchoUtilM: { type: "number", description: "Ancho del rollo en metros si el nombre o la tabla lo dice (p. ej. 1.22); si no, 0." },
           coincideCon: { type: "string", description: "Nombre EXACTO del insumo del catálogo al que corresponde, o vacío." },
           confianza: { type: "number", description: "De 0 a 1." },
           nota: { type: "string", description: "Dudas: IVA, utilidad incluida, unidad supuesta. Vacío si no hay." },
+          incluyeIva: { type: "boolean", description: "true si el número que copiaste ya trae el IVA incluido." },
+          incluyeUtilidad: { type: "boolean", description: "true si el número ya trae ganancia (precio de venta al público)." },
         },
-        required: ["hoja", "fila", "seccion", "nombre", "costo", "columnaCosto", "unidad", "anchoUtilM", "coincideCon", "confianza", "nota"],
+        required: ["hoja", "fila", "seccion", "nombre", "costo", "columnaCosto", "unidad", "anchoUtilM", "coincideCon", "confianza", "nota", "incluyeIva", "incluyeUtilidad"],
       },
     },
     notas: { type: "array", items: { type: "string" } },
@@ -66,14 +70,20 @@ const ESQUEMA = {
 
 const INSTRUCCIONES = `Eres asistente de costos de Diseñarte México (señalética, impresión gran formato, rotulación, corte láser).
 Te dan una lista de costos (el Excel interno de la empresa o la lista de un proveedor) y el catálogo actual de insumos.
-Extrae SOLO los materiales o procesos con costo unitario. Reglas:
-- costo: el costo SIN IVA y SIN utilidad ni margen. Si hay varias columnas (precio de compra, subtotal, IVA, costo, utilidad),
-  usa la que representa el costo sin IVA y sin utilidad (en el Excel de Diseñarte suele ser "Sub total"). Copia el número tal cual.
-  Si solo existe un precio con utilidad o con IVA incluidos, úsalo, baja la confianza y explícalo en "nota".
+Extrae los materiales, procesos o productos que tengan precio o costo unitario. Reglas:
+- costo: prefiere el costo SIN IVA y SIN utilidad ni margen. Si hay varias columnas (precio de compra, subtotal, IVA, costo,
+  utilidad), usa la que representa ese costo (en el Excel de Diseñarte suele ser "Sub total"). Copia el número tal cual:
+  nunca le restes ni le sumes nada, las cuentas las hace el sistema.
+- Si solo existe un precio con IVA o con utilidad, úsalo y márcalo con incluyeIva o incluyeUtilidad.
+- incluyeIva: true cuando el encabezado o una nota del archivo dicen que el número ya trae IVA ("con IVA", "IVA incluido",
+  "estos precios incluyen IVA"). Un encabezado "+ IVA" sin más significa que el IVA va aparte (false), salvo que otra nota
+  del archivo diga que ya está incluido. Si no se sabe, false y dilo en "nota".
+- incluyeUtilidad: true en listas de precios de venta o de mostrador, aunque sean productos terminados. Si hay una columna
+  por variante (p. ej. 1 tono y 2 tonos), un renglón por cada una, con el producto, el material y la variante en el nombre.
 - unidad: m2 (metro cuadrado), ml (metro lineal de rollo), pieza, lamina (hoja completa de material). Deduce de encabezados
   como "/ ML", "PRECIO DE M2" o "por pieza". Si no se puede saber, "desconocida". No inventes.
 - Ignora: calculadoras, simuladores o cotizadores de ejemplo, filas de totales, parámetros sueltos (tinta por mL, merma, etc.),
-  renglones sin costo o en 0, y productos terminados que combinan varios materiales.
+  renglones sin precio o en 0 (o "N/A") y listas de contactos o proveedores.
 - coincideCon: si el renglón es el mismo material que un insumo del catálogo, escribe el nombre del catálogo EXACTO. Ojo:
   la misma tela en secciones distintas (p. ej. impresión JV33 y UV) son insumos distintos. Si no hay uno claro, deja vacío.
 - hoja y fila: de dónde salió el renglón, para poder comprobarlo. En PDF, hoja vacía y fila 0.

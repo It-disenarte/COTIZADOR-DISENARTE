@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Aviso, Badge, Button, Card, CardContent, Checkbox, Input, Label, Select } from "@/components/ui";
 import { CATEGORIAS_INSUMO, ETIQUETA_UNIDAD, opcionesCategoria, UNIDADES_COSTO, type UnidadCosto } from "@/lib/catalogo/constantes";
 import { formatoMoneda } from "@/lib/formato";
+import { quitarIva } from "@/lib/importacion/iva";
 import type { PropuestaImportacion, RenglonPropuesto } from "@/lib/servicios/importacion-catalogo";
 import { cn, llamarApi } from "@/lib/utils";
 
@@ -20,7 +21,11 @@ type Decision = {
   unidad: UnidadCosto | "";
   nombre: string;
   categoria: string;
+  /** El precio del archivo trae IVA y hay que quitárselo. */
+  conIva: boolean;
 };
+
+const costoDe = (r: RenglonPropuesto, d: Decision, iva: string) => (d.conIva ? quitarIva(r.precioArchivo, iva) : r.precioArchivo);
 
 function decisionInicial(r: RenglonPropuesto): Decision {
   return {
@@ -28,6 +33,7 @@ function decisionInicial(r: RenglonPropuesto): Decision {
     destino: r.coincidencia?.insumoId ?? NUEVO,
     unidad: r.unidad ?? r.coincidencia?.unidadActual ?? "",
     nombre: r.nombre,
+    conIva: r.traeIva,
     // Un insumo nuevo propone la categoría de la lista que aparezca en la sección del archivo; si no hay, se elige.
     categoria: r.coincidencia?.categoria ?? (CATEGORIAS_INSUMO.find((c) => r.origen.seccion?.toLowerCase().includes(c.toLowerCase())) ?? ""),
   };
@@ -100,7 +106,7 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
       propuesta.renglones.forEach((r, i) => {
         const d = decisiones[i];
         if (!d.seleccionado) return;
-        const comunes = { costo: r.costo, unidadCosto: d.unidad, anchoUtilM: r.anchoUtilM ?? "", clave: r.clave };
+        const comunes = { costo: costoDe(r, d, propuesta.iva), unidadCosto: d.unidad, anchoUtilM: r.anchoUtilM ?? "", clave: r.clave };
         cambios.push(
           d.destino === NUEVO
             ? { accion: "crear", nombre: d.nombre, categoria: d.categoria, ...comunes }
@@ -134,8 +140,9 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
             </h2>
             <p className="text-sm text-muted-foreground">
               Sube el Excel de costos de Diseñarte (el formato de “Actualización de costos”) o la lista de un
-              proveedor en Excel, PDF o foto. La IA identifica los materiales y su costo sin IVA; tú revisas la
-              propuesta y nada cambia en el catálogo hasta que presionas “Aplicar”.
+              proveedor en Excel, PDF o foto. La IA identifica los materiales y su precio; si viene con IVA, se le
+              quita para guardar el costo. Tú revisas la propuesta y nada cambia en el catálogo hasta que presionas
+              “Aplicar”.
             </p>
           </div>
           <div className="flex flex-wrap items-end gap-3">
@@ -182,6 +189,13 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
               </p>
             </div>
             <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={decisiones.every((d) => d.conIva)}
+                onChange={(e) => setDecisiones((ds) => ds.map((d) => ({ ...d, conIva: e.target.checked })))}
+              />
+              Todos los precios traen IVA
+            </label>
+            <label className="flex items-center gap-2 text-sm">
               <Checkbox checked={soloSeleccionados} onChange={(e) => setSoloSeleccionados(e.target.checked)} />
               Ver solo los marcados
             </label>
@@ -215,6 +229,8 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
                     const d = decisiones[i];
                     if (!d || (soloSeleccionados && !d.seleccionado)) return null;
                     const actual = d.destino !== NUEVO && d.destino === r.coincidencia?.insumoId ? r.coincidencia : null;
+                    const costo = costoDe(r, d, propuesta.iva);
+                    const cambio = actual?.costoActual && Number(actual.costoActual) > 0 ? Number(costo) / Number(actual.costoActual) - 1 : null;
                     return (
                       <tr key={r.id} className={cn("align-top", !d.seleccionado && "opacity-60")}>
                         <td className="px-3 py-3">
@@ -291,12 +307,17 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
                           {actual?.costoActual ? (
                             <span className="text-muted-foreground">{formatoMoneda(actual.costoActual)} → </span>
                           ) : null}
-                          <span className="font-semibold">{formatoMoneda(r.costo)}</span>
-                          {actual?.cambio !== null && actual?.cambio !== undefined && (
-                            <p className={cn("text-xs", Math.abs(actual.cambio) > 0.3 ? "text-accent" : "text-muted-foreground")}>
-                              {porcentaje(actual.cambio)}
+                          <span className="font-semibold">{formatoMoneda(costo)}</span>
+                          {cambio !== null && (
+                            <p className={cn("text-xs", Math.abs(cambio) > 0.3 ? "text-accent" : "text-muted-foreground")}>
+                              {porcentaje(cambio)}
                             </p>
                           )}
+                          {d.conIva && <p className="text-xs text-muted-foreground">En el archivo {formatoMoneda(r.precioArchivo)} con IVA</p>}
+                          <label className="mt-1 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+                            <Checkbox checked={d.conIva} onChange={(e) => editar(i, { conIva: e.target.checked })} />
+                            Trae IVA
+                          </label>
                         </td>
                         <td className="px-3 py-3">
                           <Select

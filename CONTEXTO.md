@@ -344,6 +344,9 @@ cliente** de los insumos (Catálogo → Insumos → "Sugerir con IA"; se revisa 
 - Límite de 30 llamadas por usuario por hora (`GEMINI_LIMITE_HORA`), y cada llamada queda en `llamadas_ia`.
 - En la importación de costos desde Excel, **cada número que propone la IA se verifica contra la celda real**;
   si no está en esa fila, el renglón se descarta. Así no puede inventar precios.
+- **Precios con IVA** (decisión del dueño): la IA solo marca `incluyeIva`; el sistema lo quita con el parámetro `iva`
+  (`lib/importacion/iva.ts`) y la persona puede corregirlo por renglón. Los **precios de venta** (`incluyeUtilidad`) se
+  muestran con advertencia y nunca se preseleccionan: cargados como costo, el cotizador les sumaría ganancia otra vez.
 - A la IA de mensajes solo se le mandan **precios de venta**, jamás costos.
 - Vercel no acepta peticiones de más de 4.5 MB: los archivos se limitan a 4 MB y las fotos se reducen en el
   navegador. Las rutas de IA llevan `maxDuration = 60`.

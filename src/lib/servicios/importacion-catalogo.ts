@@ -1,11 +1,12 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { type UnidadCosto } from "@/lib/catalogo/constantes";
 import { db } from "@/lib/db";
-import { insumos } from "@/lib/db/schema";
+import { insumos, parametros } from "@/lib/db/schema";
 import { ErrorHttp } from "@/lib/errores";
 import { interpretarListaCostos } from "@/lib/ia/catalogo";
 import { buscarCoincidencia, claveImportacion } from "@/lib/importacion/coincidencias";
 import { esXlsx, type Hoja, hojasComoTexto, leerExcel, verificarEnFila } from "@/lib/importacion/excel";
+import { quitarIva } from "@/lib/importacion/iva";
 import { requirePermiso, type UsuarioSesion } from "@/lib/permisos";
 import type { AplicarImportacion } from "@/lib/validacion/importacion";
 
@@ -22,8 +23,14 @@ export type RenglonPropuesto = {
   id: number;
   origen: { hoja: string; fila: number; seccion: string; columna: string | null; encabezado: string | null };
   nombre: string;
-  /** Costo exacto (en Excel, el valor real de la celda). */
+  /** Costo que se guardaría: sin IVA. */
   costo: string;
+  /** El número como viene en el archivo (en Excel, el valor real de la celda). */
+  precioArchivo: string;
+  /** El archivo lo trae con IVA: `costo` ya va sin él (la persona puede corregirlo). */
+  traeIva: boolean;
+  /** Es un precio de venta, ya con ganancia: no es un costo. */
+  traeGanancia: boolean;
   unidad: UnidadCosto | null;
   anchoUtilM: string | null;
   confianza: number;
@@ -53,6 +60,8 @@ export type PropuestaImportacion = {
   /** Renglones que la IA propuso pero cuyo número no apareció en el Excel: se descartan. */
   descartados: number;
   modelo: string;
+  /** Fracción de IVA con la que se quitó (parámetro del catálogo). */
+  iva: string;
 };
 
 const redondear4 = (n: number) => String(Number(n.toFixed(4)));
@@ -98,6 +107,9 @@ export async function analizarArchivoCostos(
     .from(insumos)
     .where(eq(insumos.archivado, false));
 
+  const [parametroIva] = await db.select({ valor: parametros.valor }).from(parametros).where(eq(parametros.clave, "iva"));
+  const iva = parametroIva?.valor ?? "0.16";
+
   const { datos, modelo } = await interpretarListaCostos(
     actor,
     excel ? { tipo: "tabla", texto: hojasComoTexto(hojas) } : { tipo: "archivo", mime: archivo.tipo, bytes: archivo.bytes },
@@ -126,6 +138,10 @@ export async function analizarArchivoCostos(
       encabezado = celda.encabezado ?? encabezado;
     }
 
+    // El número se comprueba como viene; el IVA se quita aquí, no lo calcula la IA.
+    const precioArchivo = costo;
+    if (r.incluyeIva) costo = quitarIva(precioArchivo, iva);
+
     const unidad = r.unidad === "desconocida" ? null : r.unidad;
     const clave = claveImportacion(r.seccion, r.nombre);
     const encontrada = buscarCoincidencia(
@@ -138,6 +154,9 @@ export async function analizarArchivoCostos(
     if (!excel) avisos.push("Leído de un documento: compara el precio contra el archivo.");
     if (r.confianza < 0.7) avisos.push("La IA no está segura de este renglón.");
     if (!unidad) avisos.push("No se sabe la unidad: elígela.");
+    if (r.incluyeUtilidad) {
+      avisos.push("Es un precio de venta, ya con ganancia: si lo cargas como costo, el cotizador le sumará ganancia otra vez.");
+    }
 
     let coincidencia: RenglonPropuesto["coincidencia"] = null;
     let accion: Accion;
@@ -172,11 +191,17 @@ export async function analizarArchivoCostos(
       accion = unidad && r.confianza >= 0.8 ? "crear" : "ignorar";
     }
 
+    // Un precio de venta nunca se marca solo: lo tiene que decidir la persona.
+    if (r.incluyeUtilidad) accion = "ignorar";
+
     renglones.push({
       id: renglones.length,
       origen: { hoja: r.hoja, fila: r.fila, seccion: r.seccion, columna, encabezado },
       nombre: r.nombre,
       costo,
+      precioArchivo,
+      traeIva: r.incluyeIva,
+      traeGanancia: r.incluyeUtilidad,
       unidad,
       anchoUtilM: r.anchoUtilM > 0 ? redondear4(r.anchoUtilM) : null,
       confianza: r.confianza,
@@ -194,7 +219,7 @@ export async function analizarArchivoCostos(
     const motivo = datos.notas.length ? ` La IA anotó: ${datos.notas.join(" ").slice(0, 400)}` : "";
     throw new ErrorHttp(
       422,
-      `No se encontraron costos que se puedan importar. Aquí solo entran costos de materiales sin IVA ni ganancia; no precios de venta ni listas de proveedores.${motivo}`,
+      `No se encontraron precios que se puedan importar. El archivo debe traer materiales o productos con su precio; las listas de proveedores no se importan aquí.${motivo}`,
       "IMPORTACION_VACIA",
     );
   }
@@ -203,7 +228,7 @@ export async function analizarArchivoCostos(
   if (descartados > 0) {
     notas.push(`${descartados} renglón(es) se descartaron porque su precio no aparece en la fila indicada del Excel.`);
   }
-  return { archivo: archivo.nombre, tipo: excel ? "excel" : "documento", renglones, notas, descartados, modelo };
+  return { archivo: archivo.nombre, tipo: excel ? "excel" : "documento", renglones, notas, descartados, modelo, iva };
 }
 
 /** Aplica al catálogo solo los cambios confirmados, todo o nada. */
