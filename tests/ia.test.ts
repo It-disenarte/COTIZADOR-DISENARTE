@@ -1,3 +1,4 @@
+import { motivoDeFallo } from "@/lib/ia/fallo";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { iniciarSesion, peticion } from "./helpers/http";
@@ -236,6 +237,22 @@ describe("Límite por usuario", () => {
     // El límite es por persona: otra vendedora sigue pudiendo.
     generar.mockResolvedValueOnce(respuesta({ concepto: "A", resumen: "B" }));
     expect((await pedirAlcance(cookieOtra)).status).toBe(200);
+  });
+});
+
+describe("Cuando la IA falla, el mensaje dice por qué", () => {
+  const con = (status: number, mensaje = "error") => Object.assign(new Error(mensaje), { status });
+  const motivo = (error: unknown, agotoElTiempo = false) => motivoDeFallo(error, { agotoElTiempo, modelo: "gemini-x" });
+
+  it("distingue tiempo agotado, cupo, llave, modelo y servicio saturado", () => {
+    expect(motivo(new Error("This operation was aborted"))).toContain("tardó demasiado");
+    expect(motivo(new Error("fetch failed"), true)).toContain("tardó demasiado");
+    expect(motivo(con(429))).toContain("cupo");
+    expect(motivo(con(400, "API key not valid"))).toContain("GEMINI_API_KEY");
+    expect(motivo(con(404))).toContain("gemini-x");
+    expect(motivo(con(503))).toContain("saturado");
+    expect(motivo(con(400))).toContain("código 400");
+    expect(motivo(new Error("fetch failed"))).toContain("No se pudo conectar");
   });
 });
 

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { llamadasIa } from "@/lib/db/schema";
 import { ErrorHttp } from "@/lib/errores";
 import type { UsuarioSesion } from "@/lib/permisos";
+import { motivoDeFallo } from "./fallo";
 
 /**
  * Gemini se usa solo desde el servidor y solo cuando alguien presiona un botón.
@@ -120,7 +121,8 @@ export async function consultarGemini<T>(consulta: Consulta<T>): Promise<{ datos
     const detalle = error instanceof Error ? error.message : String(error);
     await registrar(false, { error: detalle.slice(0, 500) });
     console.error("[ia] Gemini falló", detalle);
-    throw new ErrorHttp(424, "No se pudo consultar a la IA en este momento. Intenta de nuevo o captura a mano.", "IA_FALLO");
+    const motivo = motivoDeFallo(error, { agotoElTiempo: Date.now() - inicio >= TIEMPO_MAXIMO_MS - 1000, modelo });
+    throw new ErrorHttp(424, `${motivo} Mientras tanto, captura a mano.`, "IA_FALLO");
   }
 
   let datos: T;
