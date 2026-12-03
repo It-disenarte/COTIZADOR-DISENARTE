@@ -9,6 +9,7 @@ import { formatoMoneda } from "@/lib/formato";
 import { quitarIva } from "@/lib/importacion/iva";
 import type { PropuestaImportacion, RenglonPropuesto } from "@/lib/servicios/importacion-catalogo";
 import { cn, llamarApi } from "@/lib/utils";
+import { AvanceImportacion } from "./avance-importacion";
 import { SelectorCategoria } from "./selector-categoria";
 
 export type InsumoOpcion = { id: string; nombre: string; categoria: string };
@@ -164,7 +165,7 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
             </div>
             <Button type="button" onClick={analizar} disabled={!archivo || analizando}>
               {analizando ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}
-              {analizando ? "Analizando… (puede tardar hasta 3 minutos)" : "Analizar archivo"}
+              {analizando ? "Analizando…" : "Analizar archivo"}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -173,6 +174,8 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
           </p>
         </CardContent>
       </Card>
+
+      {analizando && <AvanceImportacion />}
 
       {error && <Aviso tipo="error">{error}</Aviso>}
       {resultado && (

@@ -362,7 +362,8 @@ cliente** de los insumos (Catálogo → Insumos → "Sugerir con IA"; se revisa 
   pueden cotizar hasta capturarlo y nunca actualizan (ni borran) el costo de un insumo existente. Las variantes "N/A" se omiten.
 - A la IA de mensajes solo se le mandan **precios de venta**, jamás costos.
 - La importación de costos tiene **3 minutos** y pide razonamiento bajo (`pensarPoco`): con 55 s Google cortaba con
-  504 `DEADLINE_EXCEEDED`. Las demás tareas siguen con 55 s.
+  504 `DEADLINE_EXCEEDED`. Las demás tareas siguen con 55 s. Mientras tanto se muestra una barra de avance
+  (`avance-importacion.tsx`): la IA contesta todo al final, así que el porcentaje es **estimado**; el reloj sí es real.
 - Vercel no acepta peticiones de más de 4.5 MB: los archivos se limitan a 4 MB y las fotos se reducen en el
   navegador. Las rutas de IA llevan `maxDuration = 60`.
 
