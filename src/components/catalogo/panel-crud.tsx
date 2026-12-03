@@ -8,11 +8,13 @@ import { Modal } from "@/components/modal";
 import { PantallaCarga } from "@/components/pantalla-carga";
 import { Button, Card, Checkbox, Input, Label, Select, Textarea } from "@/components/ui";
 import { llamarApi } from "@/lib/utils";
+import { SelectorCategoria } from "./selector-categoria";
 
 export type Campo = {
   nombre: string;
   etiqueta: string;
-  tipo?: "texto" | "numero" | "select" | "checkbox" | "textarea" | "url" | "fecha";
+  /** "categoria": categoría de insumo, con opción de agregar una; sus opciones son las que ya se usan. */
+  tipo?: "texto" | "numero" | "select" | "categoria" | "checkbox" | "textarea" | "url" | "fecha";
   opciones?: { valor: string; etiqueta: string }[];
   requerido?: boolean;
   ayuda?: string;
@@ -238,7 +240,14 @@ export function PanelCrud<T extends { id: string }>({
                           {campo.etiqueta}
                           {campo.requerido && <span className="text-destructive"> *</span>}
                         </Label>
-                        {campo.tipo === "select" ? (
+                        {campo.tipo === "categoria" ? (
+                          <SelectorCategoria
+                            id={id}
+                            name={campo.nombre}
+                            defaultValue={String(valor ?? "")}
+                            usadas={(opcionesDe?.(campo.nombre) ?? []).map((o) => o.valor)}
+                          />
+                        ) : campo.tipo === "select" ? (
                           <Select id={id} name={campo.nombre} defaultValue={String(valor ?? "")} required={campo.requerido}>
                             {campo.requerido && !valor && <option value="">Elige una…</option>}
                             {(opcionesDe?.(campo.nombre, editando === "nuevo" ? undefined : editando) ?? campo.opciones)?.map((o) => (

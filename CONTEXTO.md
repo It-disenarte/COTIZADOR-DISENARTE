@@ -140,9 +140,12 @@ Asistente de 6 pasos: **Datos → Levantamiento y materiales → Maquila → Opc
 - Desde el catálogo del paso 2, quien edita el catálogo puede **crear un insumo nuevo** o **editar uno** (p. ej. si
   cambió el precio) sin salir de la cotización (`formulario-insumo.tsx`). Se guarda en el catálogo y los precios se
   recalculan al momento; las cotizaciones autorizadas conservan el suyo. Ventas ve el catálogo sin esos botones.
-- Las **categorías de los insumos** se eligen de una lista fija (`CATEGORIAS_INSUMO` en `src/lib/catalogo/constantes.ts`)
+- Las **categorías de los insumos** se eligen de una lista (`CATEGORIAS_INSUMO` en `src/lib/catalogo/constantes.ts`)
   en el catálogo, en el asistente y en la importación; una categoría antigua fuera de la lista se sigue mostrando hasta
-  que se cambie. Crear y editar insumos (catálogo y asistente) se hace en una ventana (`src/components/modal.tsx`).
+  que se cambie. Con "➕ Nueva categoría…" (`selector-categoria.tsx`, en las tres pantallas) se agrega otra (decisión del
+  dueño): no hay tabla, vuelve a salir en la lista mientras algún insumo la use; si lo escrito ya existe salvo acentos,
+  mayúsculas o plural, se usa la que ya está (`canonizarCategoria`). Crear y editar insumos (catálogo y asistente) se hace
+  en una ventana (`src/components/modal.tsx`).
 - El **catálogo del paso 2** (`PanelCatalogo` en `paso-levantamiento.tsx`) se filtra por **tipo de insumo** (la categoría) con un
   selector, además de la búsqueda por nombre, y cada ficha muestra la **fuente / nota** del insumo si la tiene (`insumos.fuente`,
   viaja en el snapshot; solo interno, nunca sale en el PDF).

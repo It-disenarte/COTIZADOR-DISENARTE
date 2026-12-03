@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui";
 import { EditorImagenInsumo, MiniaturaInsumo } from "./imagen-insumo";
 import { subirImagenInsumo } from "@/lib/cotizador/imagen";
-import { ETIQUETA_UNIDAD, opcionesCategoria, UNIDADES_COSTO } from "@/lib/catalogo/constantes";
+import { ETIQUETA_UNIDAD, UNIDADES_COSTO } from "@/lib/catalogo/constantes";
 import { formatoMoneda, formatoNumero } from "@/lib/formato";
 import type { Insumo } from "@/lib/servicios/insumos";
 import { type Campo, PanelCrud } from "./panel-crud";
@@ -19,10 +19,8 @@ const CAMPOS: Campo[] = [
     nombre: "categoria",
     etiqueta: "Categoría",
     requerido: true,
-    tipo: "select",
-    // Las opciones se arman con la categoría del insumo que se edita (ver opcionesDe).
-    opciones: [],
-    ayuda: "Agrupa el insumo en el catálogo del cotizador.",
+    tipo: "categoria",
+    ayuda: "Agrupa el insumo en el catálogo del cotizador. Si falta, elige “Nueva categoría…”.",
   },
   {
     nombre: "unidadCosto",
@@ -56,9 +54,7 @@ export function TablaInsumos({ insumos, puedeEditar }: { insumos: Insumo[]; pued
       avisoEliminar="Se borra del catálogo para siempre. Si alguna cotización lo usa no se podrá eliminar: en ese caso archívalo (botón de la caja), deja de aparecer y esas cotizaciones conservan su precio."
       texto={(i) => `${i.nombre} ${i.nombreCliente ?? ""} ${i.categoria} ${i.fuente ?? ""} ${i.proveedores?.map((p) => p.nombre).join(" ") ?? ""}`}
       campos={CAMPOS}
-      opcionesDe={(campo, i) =>
-        campo === "categoria" ? opcionesCategoria(i?.categoria).map((c) => ({ valor: c, etiqueta: c })) : undefined
-      }
+      opcionesDe={(campo) => (campo === "categoria" ? insumos.map((i) => ({ valor: i.categoria, etiqueta: i.categoria })) : undefined)}
       tituloFormulario={(i) => (i ? `Editar ${i.nombre}` : "Nuevo insumo")}
       extraFormulario={({ fila, elegirPendiente, refrescar }) => (
         <EditorImagenInsumo

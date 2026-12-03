@@ -554,6 +554,7 @@ export function PasoLevantamiento({
       {formulario && (
         <FormularioInsumo
           insumo={formulario.insumo}
+          categorias={Object.values(snapshot?.insumos ?? {}).map((i) => i.categoria ?? "")}
           conceptoElegido={filas.length ? (filas.find((f) => f.id === destinoElegido())?.concepto ?? "") : null}
           alCerrar={() => setFormulario(null)}
           alCambiarImagen={recargarCatalogo}

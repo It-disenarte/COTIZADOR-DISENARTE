@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { useAvisos } from "@/components/avisos";
 import { EditorImagenInsumo } from "@/components/catalogo/imagen-insumo";
+import { SelectorCategoria } from "@/components/catalogo/selector-categoria";
 import { Modal } from "@/components/modal";
 import { PantallaCarga } from "@/components/pantalla-carga";
 import { Button, Checkbox, Input, Label, Select } from "@/components/ui";
-import { ETIQUETA_UNIDAD, opcionesCategoria, UNIDADES_COSTO, type UnidadCosto } from "@/lib/catalogo/constantes";
+import { ETIQUETA_UNIDAD, UNIDADES_COSTO, type UnidadCosto } from "@/lib/catalogo/constantes";
 import type { InsumoSnapshot } from "@/lib/motor";
 import { subirImagenInsumo } from "@/lib/cotizador/imagen";
 import { llamarApi } from "@/lib/utils";
@@ -17,6 +18,8 @@ export type InsumoGuardado = { id: string; nombre: string; unidadCosto: UnidadCo
 type Props = {
   /** Sin insumo = nuevo. */
   insumo: InsumoSnapshot | null;
+  /** Categorías que ya se usan en el catálogo, para ofrecer también las agregadas. */
+  categorias: string[];
   /** Concepto elegido en la tabla, para ofrecer agregarle el insumo nuevo. */
   conceptoElegido: string | null;
   alCerrar: () => void;
@@ -30,7 +33,7 @@ type Props = {
  * Se guarda en el catálogo, así que sirve para todas las cotizaciones que se hagan desde ahora;
  * las ya autorizadas conservan el precio con el que se autorizaron.
  */
-export function FormularioInsumo({ insumo, conceptoElegido, alCerrar, alCambiarImagen, alGuardar }: Props) {
+export function FormularioInsumo({ insumo, categorias, conceptoElegido, alCerrar, alCambiarImagen, alGuardar }: Props) {
   const avisar = useAvisos();
   const nuevo = insumo === null;
   const [guardando, setGuardando] = useState(false);
@@ -118,15 +121,8 @@ export function FormularioInsumo({ insumo, conceptoElegido, alCerrar, alCambiarI
 
         <div className="space-y-1.5">
           <Label htmlFor="insumo-categoria">Categoría</Label>
-          <Select id="insumo-categoria" value={campos.categoria} onChange={(e) => editar({ categoria: e.target.value })} required>
-            {!campos.categoria && <option value="">Elige una…</option>}
-            {opcionesCategoria(insumo?.categoria).map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-          <p className="text-xs text-muted-foreground">Agrupa el insumo en el catálogo del cotizador.</p>
+          <SelectorCategoria id="insumo-categoria" value={campos.categoria} alCambiar={(categoria) => editar({ categoria })} usadas={categorias} />
+          <p className="text-xs text-muted-foreground">Agrupa el insumo en el catálogo del cotizador. Si falta, elige “Nueva categoría…”.</p>
         </div>
 
         <EditorImagenInsumo

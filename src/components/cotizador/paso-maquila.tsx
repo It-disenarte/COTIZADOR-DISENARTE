@@ -356,6 +356,7 @@ export function PasoMaquila({
       {formulario && (
         <FormularioInsumo
           insumo={formulario.insumo}
+          categorias={Object.values(snapshot?.insumos ?? {}).map((i) => i.categoria ?? "")}
           conceptoElegido={destino?.nombre ?? null}
           alCerrar={() => setFormulario(null)}
           alCambiarImagen={recargarCatalogo}

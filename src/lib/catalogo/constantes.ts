@@ -20,8 +20,9 @@ export const ETIQUETA_UNIDAD: Record<UnidadCosto, string> = {
 };
 
 /**
- * Categorías de los insumos: se eligen de esta lista para no inventar variantes ("Consumible" y
- * "Consumibles" acababan como dos grupos). Agrupan el catálogo en el asistente.
+ * Categorías base de los insumos. Se eligen de una lista para no inventar variantes ("Consumible" y
+ * "Consumibles" acababan como dos grupos); quien edita el catálogo puede agregar otra. Agrupan el
+ * catálogo en el asistente.
  */
 export const CATEGORIAS_INSUMO = [
   "Acrílico",
@@ -35,17 +36,46 @@ export const CATEGORIAS_INSUMO = [
   "Señalética",
   "Sustrato",
   "Tableros",
+  "Textiles",
   "Vinil de corte",
   "Vinil de muro",
 ] as const;
 
+/** Para comparar categorías sin que un acento, una mayúscula o un espacio de más las hagan distintas. */
+const claveCategoria = (c: string) =>
+  c.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+
 /**
- * Opciones para elegir la categoría. Si un insumo trae una que no está en la lista (de antes o de una
- * importación), se muestra también para no perderla hasta que alguien la cambie.
+ * Cómo se guarda una categoría escrita a mano: si ya existe (aunque cambien acentos, mayúsculas o el
+ * plural) se usa la que ya está; si es nueva, se limpia y empieza con mayúscula.
  */
-export function opcionesCategoria(actual?: string | null): string[] {
+export function canonizarCategoria(texto: string, existentes: readonly string[]): string {
+  const clave = claveCategoria(texto);
+  if (!clave) return "";
+  const plurales = (a: string, b: string) => a === b || `${a}s` === b || `${a}es` === b;
+  const igual =
+    existentes.find((c) => claveCategoria(c) === clave) ??
+    existentes.find((c) => plurales(claveCategoria(c), clave) || plurales(clave, claveCategoria(c)));
+  if (igual) return igual;
+  const limpio = texto.replace(/\s+/g, " ").trim();
+  return limpio.charAt(0).toUpperCase() + limpio.slice(1);
+}
+
+/**
+ * Opciones para elegir la categoría: la lista base más las que ya se agregaron al catálogo (`usadas`).
+ * La del insumo que se edita (`actual`) se muestra siempre, para no perderla hasta que alguien la cambie.
+ */
+export function opcionesCategoria(actual?: string | null, usadas: readonly string[] = []): string[] {
   const lista: string[] = [...CATEGORIAS_INSUMO];
-  return actual && !lista.includes(actual) ? [actual, ...lista] : lista;
+  const agregadas: string[] = [];
+  for (const usada of usadas) {
+    // Una variante antigua de otra que ya está ("Consumible") no se ofrece para otros insumos.
+    if (usada && canonizarCategoria(usada, [...lista, ...agregadas]) === usada && !lista.includes(usada) && !agregadas.includes(usada)) {
+      agregadas.push(usada);
+    }
+  }
+  const todas = [...lista, ...agregadas].sort((a, b) => a.localeCompare(b, "es"));
+  return actual && !todas.includes(actual) ? [actual, ...todas] : todas;
 }
 
 /** Cuántas unidades de venta trae la presentación: un ciento son 100, un millar 1,000. */

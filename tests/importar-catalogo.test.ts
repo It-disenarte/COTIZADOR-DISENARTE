@@ -1,3 +1,4 @@
+import { canonizarCategoria, opcionesCategoria } from "@/lib/catalogo/constantes";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { iniciarSesion, peticion } from "./helpers/http";
@@ -277,6 +278,30 @@ describe("Precios con IVA o de venta", () => {
     expect(res.status).toBe(200);
     // La advertencia queda en la nota del insumo, para quien lo cotice después.
     expect((await insumoPorNombre("Señalética de mostrador")).fuente).toContain("ya trae otros costos incluidos");
+  });
+});
+
+describe("Categorías de insumos", () => {
+  it("incluye Textiles y vuelve a ofrecer las que se agregaron al catálogo", () => {
+    expect(opcionesCategoria()).toContain("Textiles");
+    const lista = opcionesCategoria(null, ["Sublimación", "Sublimación", "Textiles"]);
+    expect(lista.filter((c) => c === "Sublimación")).toHaveLength(1);
+    expect(lista.filter((c) => c === "Textiles")).toHaveLength(1);
+  });
+
+  it("una categoría escrita que ya existe no crea un grupo aparte", () => {
+    const lista = opcionesCategoria();
+    expect(canonizarCategoria("  textil ", lista)).toBe("Textiles");
+    expect(canonizarCategoria("CONSUMIBLE", lista)).toBe("Consumibles");
+    expect(canonizarCategoria("acrilico", lista)).toBe("Acrílico");
+    expect(canonizarCategoria("impresion uv", lista)).toBe("Impresión UV");
+    expect(canonizarCategoria("  bordado   y  serigrafía ", lista)).toBe("Bordado y serigrafía");
+    expect(canonizarCategoria("   ", lista)).toBe("");
+  });
+
+  it("una variante antigua solo se muestra en el insumo que la tiene", () => {
+    expect(opcionesCategoria(null, ["Consumible"])).not.toContain("Consumible");
+    expect(opcionesCategoria("Consumible", ["Consumible"])).toContain("Consumible");
   });
 });
 

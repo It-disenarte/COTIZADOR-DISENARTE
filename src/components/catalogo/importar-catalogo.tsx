@@ -4,11 +4,12 @@ import { CheckCircle2, FileSpreadsheet, Loader2, Sparkles, TriangleAlert } from 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Aviso, Badge, Button, Card, CardContent, Checkbox, Input, Label, Select } from "@/components/ui";
-import { CATEGORIAS_INSUMO, ETIQUETA_UNIDAD, opcionesCategoria, UNIDADES_COSTO, type UnidadCosto } from "@/lib/catalogo/constantes";
+import { ETIQUETA_UNIDAD, opcionesCategoria, UNIDADES_COSTO, type UnidadCosto } from "@/lib/catalogo/constantes";
 import { formatoMoneda } from "@/lib/formato";
 import { quitarIva } from "@/lib/importacion/iva";
 import type { PropuestaImportacion, RenglonPropuesto } from "@/lib/servicios/importacion-catalogo";
 import { cn, llamarApi } from "@/lib/utils";
+import { SelectorCategoria } from "./selector-categoria";
 
 export type InsumoOpcion = { id: string; nombre: string; categoria: string };
 
@@ -27,7 +28,7 @@ type Decision = {
 
 const costoDe = (r: RenglonPropuesto, d: Decision, iva: string) => (d.conIva && !r.sinPrecio ? quitarIva(r.precioArchivo, iva) : r.precioArchivo);
 
-function decisionInicial(r: RenglonPropuesto): Decision {
+function decisionInicial(r: RenglonPropuesto, categorias: string[]): Decision {
   return {
     seleccionado: r.accionSugerida !== "ignorar",
     // Sin precio no hay nada que actualizar en un insumo existente: solo se puede crear.
@@ -36,7 +37,7 @@ function decisionInicial(r: RenglonPropuesto): Decision {
     nombre: r.nombre,
     conIva: r.traeIva,
     // Un insumo nuevo propone la categoría de la lista que aparezca en la sección del archivo; si no hay, se elige.
-    categoria: r.coincidencia?.categoria ?? (CATEGORIAS_INSUMO.find((c) => r.origen.seccion?.toLowerCase().includes(c.toLowerCase())) ?? ""),
+    categoria: r.coincidencia?.categoria ?? (categorias.find((c) => r.origen.seccion?.toLowerCase().includes(c.toLowerCase())) ?? ""),
   };
 }
 
@@ -78,7 +79,8 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
       }
       const leida = datos as PropuestaImportacion;
       setPropuesta(leida);
-      setDecisiones(leida.renglones.map(decisionInicial));
+      const categorias = opcionesCategoria(null, insumos.map((i) => i.categoria));
+      setDecisiones(leida.renglones.map((r) => decisionInicial(r, categorias)));
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo analizar el archivo.");
     } finally {
@@ -289,18 +291,13 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
                                 onChange={(e) => editar(i, { nombre: e.target.value })}
                                 aria-label="Nombre del insumo nuevo"
                               />
-                              <Select
+                              <SelectorCategoria
                                 value={d.categoria}
-                                onChange={(e) => editar(i, { categoria: e.target.value })}
-                                aria-label="Categoría del insumo nuevo"
-                              >
-                                {!d.categoria && <option value="">Elige la categoría…</option>}
-                                {opcionesCategoria(d.categoria).map((c) => (
-                                  <option key={c} value={c}>
-                                    {c}
-                                  </option>
-                                ))}
-                              </Select>
+                                alCambiar={(categoria) => editar(i, { categoria })}
+                                // También las que se acaban de escribir en otros renglones.
+                                usadas={[...insumos.map((x) => x.categoria), ...decisiones.filter((_, k) => k !== i).map((x) => x.categoria)]}
+                                etiqueta="Categoría del insumo nuevo"
+                              />
                             </div>
                           )}
                         </td>
