@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { renglonesOperacion } from "@/lib/cotizador/desglose";
 import { agregarOpcionCopiando } from "@/lib/cotizador/estado";
 import { calcular, type EntradaCotizacion, type EntradaNormalizada, type Snapshot } from "@/lib/motor";
 import { EntradaBorrador, EntradaCotizacion as EsquemaEntrada, problemaDeEntrada } from "@/lib/validacion/cotizacion";
@@ -185,5 +186,27 @@ describe("Cotización rápida: ajuste del precio final", () => {
     const entrada = entradaRapida("8");
     entrada.opciones = [{ ...entrada.opciones[0], aumentoPct: "15" } as (typeof entrada.opciones)[number]];
     expect(EntradaBorrador.parse({ ...entrada, opciones: entrada.opciones }).opciones[0]).toMatchObject({ aumentoPct: "15" });
+  });
+});
+
+describe("Precio en vivo: la operación por concepto", () => {
+  const cero = { materiales: "0", consumibles: "0", produccion: "0", instalacionPorPieza: "0", extrasPorPieza: "0", variable: "0", diseno: "0", instalacion: "0", viaticos: "0", gasolina: "0", casetas: "0", hospedaje: "0", extrasUnaVez: "0", fijo: "0", costoTotal: "0" };
+
+  it("diseño y mano de obra salen separados, aunque uno vaya en cero", () => {
+    expect(renglonesOperacion({ ...cero, diseno: "43.75" }, false)).toEqual([
+      { etiqueta: "Diseño", valor: 43.75 },
+      { etiqueta: "Mano de obra en taller", valor: 0 },
+    ]);
+  });
+
+  it("lo demás de la operación sale cada cosa en su renglón, y suma lo mismo que antes", () => {
+    const lleno = { ...cero, diseno: "700", produccion: "1400", instalacion: "1400", viaticos: "500", gasolina: "90", casetas: "60", extrasUnaVez: "100", extrasPorPieza: "50" };
+    const renglones = renglonesOperacion(lleno, false);
+    expect(renglones.map((r) => r.etiqueta)).toEqual(["Diseño", "Mano de obra en taller", "Instalación", "Viáticos", "Traslado (gasolina y casetas)", "Extras"]);
+    expect(renglones.reduce((total, r) => total + r.valor, 0)).toBe(4300);
+  });
+
+  it("en la rápida sigue siendo una sola variable: el tiempo de desarrollo", () => {
+    expect(renglonesOperacion({ ...cero, diseno: "700" }, true)).toEqual([{ etiqueta: "Tiempo de desarrollo", valor: 700 }]);
   });
 });

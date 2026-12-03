@@ -2,11 +2,12 @@
 
 import { Check, ChevronLeft, ChevronRight, FileDown, Loader2, Save, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useAvisos } from "@/components/avisos";
 import { Modal } from "@/components/modal";
 import { PantallaCarga } from "@/components/pantalla-carga";
 import { Aviso, Button, Card, CardContent } from "@/components/ui";
+import { renglonesOperacion } from "@/lib/cotizador/desglose";
 import { type BorradorCotizacion, borradorInicial, cuerpoParaGuardar, opcionNueva } from "@/lib/cotizador/estado";
 import { idFila, revisarCaptura } from "@/lib/cotizador/revision";
 import { useGuardadoCotizacion } from "./use-guardado";
@@ -609,7 +610,9 @@ function ComposicionDelCosto({
       <p className="text-muted-foreground">Cómo se llega al precio:</p>
       {renglon("Materiales", materiales)}
       {ajustes.aplicaConsumibles && !rapida && renglon(`Consumibles (${porcentaje(pctConsumibles)} de materiales)`, consumibles)}
-      {renglon("Operación y mano de obra", operacion)}
+      {renglonesOperacion(desglose, rapida).map((r) => (
+        <Fragment key={r.etiqueta}>{renglon(r.etiqueta, r.valor)}</Fragment>
+      ))}
       {renglon(maquila > 0 ? "Costo nuestro" : "Costo", propio, "border-t pt-1 font-medium")}
       {pctError > 0 && renglon(`× ${(1 + pctError).toFixed(2)} margen de error`, conError)}
       {indirectos > 0 && renglon(`× ${(1 + indirectos).toFixed(2)} costos indirectos (${porcentaje(indirectos)})`, conIndirectos)}

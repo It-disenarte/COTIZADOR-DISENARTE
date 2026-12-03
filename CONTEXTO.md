@@ -200,6 +200,9 @@ Asistente de 6 pasos: **Datos → Levantamiento y materiales → Maquila → Opc
 - Una cotización **nueva empieza sin operación** (sin envío, diseño, instalación ni viáticos); al marcar
   "Incluye instalación" propone 2 personas × 1 día. El precio en vivo muestra **materiales contra operación** y
   avisa cuando la operación pesa más.
+- En el "Cómo se llega al precio" del precio en vivo (interno) la operación sale **separada por concepto** (decisión del
+  dueño, para comparar lo cobrado con lo real): diseño y mano de obra en taller siempre, y aparte instalación, viáticos,
+  traslado, hospedaje y extras cuando llevan monto (`lib/cotizador/desglose.ts`). En la rápida, solo el tiempo de desarrollo.
 - El precio en vivo suma aparte la **reventa** ("+ Reventa" y "Total de la propuesta"); en el PDF sigue en su propia
   página. Las **alertas** se abren con un clic: cada una dice qué hacer y lleva al paso donde se corrige
   (`pasoDeAlerta` en `src/lib/cotizador/pasos.ts`).

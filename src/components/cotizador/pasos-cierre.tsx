@@ -735,7 +735,7 @@ export function PasoResumen({
                   <p className="text-xs uppercase tracking-wide text-muted-foreground">Costo</p>
                   <Renglon etiqueta="Materiales" valor={v.desglose.materiales} />
                   <Renglon etiqueta="Consumibles" valor={v.desglose.consumibles} />
-                  <Renglon etiqueta="Producción" valor={v.desglose.produccion} />
+                  <Renglon etiqueta="Mano de obra en taller" valor={v.desglose.produccion} />
                   {v.desglose.maquila !== undefined && <Renglon etiqueta="Maquila" valor={v.desglose.maquila} />}
                   {v.desglose.manoObraMaquila !== undefined && (
                     <Renglon etiqueta="Mano de obra en maquila" valor={v.desglose.manoObraMaquila} />
