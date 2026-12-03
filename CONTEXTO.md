@@ -204,6 +204,10 @@ Asistente de 6 pasos: **Datos → Levantamiento y materiales → Maquila → Opc
   página. Las **alertas** se abren con un clic: cada una dice qué hacer y lleva al paso donde se corrige
   (`pasoDeAlerta` en `src/lib/cotizador/pasos.ts`).
 - El PDF se genera al momento, **nunca se guarda en disco**.
+- **Mostrar el desglose de precios** (interruptor del Resumen, `ajustes.soloPrecioFinal`; decisión del dueño, para clientes
+  que solo deben ver el precio): apagado, la tabla del PDF va sin columnas de precio y abajo queda solo el **precio final
+  con IVA** (sin subtotal, descuento ni IVA); la hoja de materiales adicionales muestra solo su total, y a la IA de mensajes
+  tampoco se le mandan los demás importes. Como cualquier edición, cambiarlo borra la autorización. No aplica a Digitalización.
 - **Precio final deseado** (paso Resumen, por opción, sin IVA): si es mayor al calculado, la diferencia se
   reparte entre las filas según lo que pesa cada una (`aplicarPrecioObjetivo` en el motor) y el PDF sale con esos
   precios; los centavos se acomodan en una fila de cantidad 1. Nunca baja el precio (para eso está el descuento). En una venta de pura reventa o maquila

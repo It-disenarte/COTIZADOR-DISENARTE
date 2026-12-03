@@ -70,6 +70,8 @@ export async function mensajeDeCotizacion(actor: UsuarioSesion | null, id: strin
         total: v.total,
       })),
     ),
+    soloPrecioFinal: entrada?.ajustes?.soloPrecioFinal ?? false,
+    totalReventa: soloReventa ? undefined : resultado.reventa.total,
     reventa: [
       ...resultado.reventa.items.map((i) => ({ nombre: i.nombre, cantidad: i.cantidad, subtotal: i.subtotal })),
       ...(resultado.reventa.operacion ?? []).map((f) => ({ nombre: f.concepto, cantidad: f.cantidad, subtotal: f.subtotal })),

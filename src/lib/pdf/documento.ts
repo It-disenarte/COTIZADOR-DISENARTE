@@ -28,6 +28,8 @@ export type DatosPdf = {
     vigenciaDias?: string | null;
   } | null;
   incluyeEnvio: boolean;
+  /** El cliente solo ve el precio final con IVA: la tabla va sin precios y no hay subtotal ni IVA. */
+  soloPrecioFinal?: boolean;
   resultado: ResultadoCotizacion;
   /** Foto de referencia de cada opción, por id de receta. */
   imagenes?: Map<string, ImagenPdf>;
@@ -244,13 +246,21 @@ export function marcoInterior(lienzo: Lienzo, fondo: PDFEmbeddedPage) {
 /** Lo que ocupan los totales y la nota del IVA bajo la tabla, para tablas que no caben en una hoja. */
 const RESERVA_TOTALES = 110;
 
-export const columnasCotizacion = (): Columna[] => [
+export const columnasCotizacion = (conPrecios = true): Columna[] => [
   { titulo: "Cantidad", ancho: 66, alineacion: "centro" },
   { titulo: "Tiempo estimado", ancho: 76, alineacion: "centro" },
-  { titulo: "Resumen de alcance", ancho: 190 },
-  { titulo: "Costo unitario", ancho: 76, alineacion: "centro" },
-  { titulo: "Subtotal", ancho: 88, alineacion: "centro" },
+  // Sin precios, el alcance ocupa también el ancho de esas dos columnas.
+  { titulo: "Resumen de alcance", ancho: conPrecios ? 190 : 354 },
+  ...(conPrecios
+    ? ([
+        { titulo: "Costo unitario", ancho: 76, alineacion: "centro" },
+        { titulo: "Subtotal", ancho: 88, alineacion: "centro" },
+      ] as Columna[])
+    : []),
 ];
+
+/** Quita las celdas de precio de una fila cuando el cliente solo debe ver el precio final. */
+const celdasVisibles = (datos: DatosPdf, fila: Celda[]) => (datos.soloPrecioFinal ? fila.slice(0, 3) : fila);
 
 /** Una página por opción de material (y por modalidad A/B si aplica). */
 function paginaDeOpcion(
@@ -303,22 +313,24 @@ function paginaDeOpcion(
       return celda;
     };
 
-    const filas: Celda[][] = variante.filas.map((fila, i) => [
-      fila.cantidad,
-      tiempo,
-      porConcepto ? celdaConcepto(fila) : i === 0 ? alcance : [{ texto: fila.concepto, negrita: true }],
-      [{ texto: `${formatoMoneda(fila.unitario)} MXN`, negrita: true }],
-      `${formatoMoneda(fila.subtotal)} MXN`,
-    ]);
+    const filas: Celda[][] = variante.filas.map((fila, i) =>
+      celdasVisibles(datos, [
+        fila.cantidad,
+        tiempo,
+        porConcepto ? celdaConcepto(fila) : i === 0 ? alcance : [{ texto: fila.concepto, negrita: true }],
+        [{ texto: `${formatoMoneda(fila.unitario)} MXN`, negrita: true }],
+        `${formatoMoneda(fila.subtotal)} MXN`,
+      ]),
+    );
 
-    tabla(lienzo, columnasCotizacion(), filas, {
+    tabla(lienzo, columnasCotizacion(!datos.soloPrecioFinal), filas, {
       estilo: "reticula",
       tamano: 8.8,
       alturaMinima: porConcepto ? 48 : 70,
       reservaFinal: RESERVA_TOTALES,
       centrarVertical: true,
     });
-    bloqueTotales(lienzo, variante);
+    bloqueTotales(lienzo, variante, datos.soloPrecioFinal ? "Precio final" : undefined);
     cierreDeCotizacion(lienzo, datos);
   });
 
@@ -353,42 +365,57 @@ function materialesAdicionales(lienzo: Lienzo, datos: DatosPdf) {
       const alcance = [{ texto: `Concepto: ${item.nombre}`, negrita: true }];
       // Sin conceptos, el envío sale en su propia fila.
       if (datos.incluyeEnvio && !soloReventa) alcance.push({ texto: "Incluye envío", negrita: true });
-      return [
+      return celdasVisibles(datos, [
         item.cantidad,
         tiempo,
         alcance,
         [{ texto: `${formatoMoneda(item.unitario)} MXN`, negrita: true }],
         `${formatoMoneda(item.subtotal)} MXN`,
-      ];
+      ]);
     });
     for (const fila of reventa.operacion ?? []) {
-      filas.push([
-        fila.cantidad,
-        tiempo,
-        [{ texto: `Concepto: ${fila.concepto}`, negrita: true }],
-        [{ texto: `${formatoMoneda(fila.unitario)} MXN`, negrita: true }],
-        `${formatoMoneda(fila.subtotal)} MXN`,
-      ]);
+      filas.push(
+        celdasVisibles(datos, [
+          fila.cantidad,
+          tiempo,
+          [{ texto: `Concepto: ${fila.concepto}`, negrita: true }],
+          [{ texto: `${formatoMoneda(fila.unitario)} MXN`, negrita: true }],
+          `${formatoMoneda(fila.subtotal)} MXN`,
+        ]),
+      );
     }
 
-    tabla(lienzo, columnasCotizacion(), filas, {
+    tabla(lienzo, columnasCotizacion(!datos.soloPrecioFinal), filas, {
       estilo: "reticula",
       tamano: 8.8,
       alturaMinima: soloReventa ? 48 : 58,
       reservaFinal: RESERVA_TOTALES,
       centrarVertical: true,
     });
-    bloqueTotales(lienzo, { subtotal: reventa.subtotal, descuento: reventa.descuento ?? "0", iva: reventa.iva, total: reventa.total });
+    bloqueTotales(
+      lienzo,
+      { subtotal: reventa.subtotal, descuento: reventa.descuento ?? "0", iva: reventa.iva, total: reventa.total },
+      // Junto a los conceptos esta hoja es un cobro aparte: se nombra para que no haya dos "precios finales".
+      datos.soloPrecioFinal ? (soloReventa ? "Precio final" : "Total adicionales") : undefined,
+    );
     cierreDeCotizacion(lienzo, datos);
   });
 }
 
-export function bloqueTotales(lienzo: Lienzo, variante: Pick<Variante, "subtotal" | "descuento" | "iva" | "total">) {
+/** `soloTotal`: etiqueta del único importe que se muestra, sin subtotal, descuento ni IVA. */
+export function bloqueTotales(
+  lienzo: Lienzo,
+  variante: Pick<Variante, "subtotal" | "descuento" | "iva" | "total">,
+  soloTotal?: string,
+) {
   const ancho = 200;
   const x = PAGINA.ancho - MARGEN.x - ancho - 8;
-  const renglones: [string, string][] = [["Subtotal", variante.subtotal]];
-  if (Number(variante.descuento) > 0) renglones.push(["Descuento", `-${variante.descuento}`]);
-  renglones.push(["IVA 16%", variante.iva]);
+  const renglones: [string, string][] = [];
+  if (!soloTotal) {
+    renglones.push(["Subtotal", variante.subtotal]);
+    if (Number(variante.descuento) > 0) renglones.push(["Descuento", `-${variante.descuento}`]);
+    renglones.push(["IVA 16%", variante.iva]);
+  }
 
   lienzo.espacio(12);
   lienzo.asegurarEspacio(renglones.length * 14 + 30);
@@ -404,7 +431,7 @@ export function bloqueTotales(lienzo: Lienzo, variante: Pick<Variante, "subtotal
   lienzo.espacio(2);
   lienzo.rectangulo(x - 8, lienzo.y - 22, ancho + 16, 24, COLOR.morado);
   const total = formatoMoneda(variante.total);
-  lienzo.textoEn("Total", x, lienzo.y - 15, { tamano: 10.5, negrita: true, color: COLOR.blanco });
+  lienzo.textoEn(soloTotal ?? "Total", x, lienzo.y - 15, { tamano: 10.5, negrita: true, color: COLOR.blanco });
   lienzo.textoEn(total, x + ancho - lienzo.anchoDe(total, 10.5, true), lienzo.y - 15, {
     tamano: 10.5,
     negrita: true,
@@ -422,7 +449,10 @@ function cierreDeCotizacion(lienzo: Lienzo, datos: DatosPdf) {
   const { propuesta } = datos;
   lienzo.espacio(4);
   // La tabla va sin IVA y el total con IVA: "Precios sin IVA" a secas se leía como contradicción.
-  lienzo.texto("Los precios unitarios y subtotales no incluyen IVA; el total ya lo incluye.", { tamano: 10 });
+  lienzo.texto(
+    datos.soloPrecioFinal ? "El precio ya incluye IVA." : "Los precios unitarios y subtotales no incluyen IVA; el total ya lo incluye.",
+    { tamano: 10 },
+  );
 
   if (propuesta?.noIncluye?.trim()) {
     lienzo.espacio(8);

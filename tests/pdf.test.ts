@@ -365,6 +365,44 @@ describe("Totales en la misma hoja que su tabla", () => {
   });
 });
 
+describe("Solo precio final", () => {
+  async function propuesta(titulo: string, soloPrecioFinal: boolean) {
+    const base = cotizacionGandhi(recetaId);
+    const cuerpo = { ...base, titulo, entrada: { ...base.entrada, ajustes: { ...base.entrada.ajustes, soloPrecioFinal } } };
+    const creada = await rutaCotizaciones.POST(peticion("/api/cotizaciones", { metodo: "POST", cookie, cuerpo }), undefined);
+    const id = (await creada.json()).id;
+    await autorizar(id);
+    const guardada = await (await rutaCotizacion.GET(peticion(`/api/cotizaciones/${id}`, { cookie }), ctxId(id))).json();
+    const res = await rutaPdf.GET(peticion(`/api/cotizaciones/${id}/pdf`, { cookie }), ctxId(id));
+    const archivo = new Uint8Array(await res.arrayBuffer());
+    if (process.env.PDF_SALIDA) await (await import("node:fs/promises")).writeFile(`${process.env.PDF_SALIDA}-${titulo}.pdf`, archivo);
+    const { text } = await extractText(await getDocumentProxy(archivo), { mergePages: true });
+    return { texto: (text as string).replace(/\s+/g, " "), resultado: (guardada.cotizacion ?? guardada).resultado };
+  }
+
+  it("apagado el desglose, el cliente solo ve el precio final con IVA", async () => {
+    const { texto, resultado } = await propuesta("Precio cerrado", true);
+    const variante = resultado.opciones[0].variantes[0];
+    expect(texto).toContain("Precio final");
+    expect(texto).toContain(formatoMoneda(variante.total));
+    // Los materiales adicionales son un cobro aparte: también solo su total.
+    expect(texto).toContain("Total adicionales");
+    expect(texto).toContain(formatoMoneda(resultado.reventa.total));
+    for (const oculto of [variante.subtotal, variante.iva, variante.filas[0].unitario, resultado.reventa.subtotal]) {
+      expect(texto).not.toContain(formatoMoneda(oculto));
+    }
+    expect(texto).not.toMatch(/Costo unitario|Subtotal|IVA 16%/);
+    expect(texto).toContain("El precio ya incluye IVA.");
+  });
+
+  it("encendido (lo normal) sale todo el desglose", async () => {
+    const { texto, resultado } = await propuesta("Con desglose", false);
+    const variante = resultado.opciones[0].variantes[0];
+    for (const visible of [variante.subtotal, variante.iva, variante.total]) expect(texto).toContain(formatoMoneda(visible));
+    expect(texto).toContain("IVA 16%");
+  });
+});
+
 describe("Nombre del archivo", () => {
   it("quita acentos y caracteres raros, y usa guion bajo", () => {
     expect(nombreArchivo({ folio: "COT-14092026-01", titulo: "Señalética protección civil", solicitante: "Claudia P." })).toBe(

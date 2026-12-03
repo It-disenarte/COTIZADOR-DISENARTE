@@ -218,6 +218,8 @@ export type EntradaCotizacion = {
     descuentoDecisionRapida?: { monto: Numerico; nota: string } | null;
     /** Precio final deseado (sin IVA) de una venta de pura reventa o maquila. Con conceptos va en cada opción. */
     precioObjetivo?: Numerico | null;
+    /** El cliente solo ve el precio final con IVA: sin precios por concepto, subtotal ni IVA. */
+    soloPrecioFinal?: boolean;
   };
   reventa: { nombre: string; precioReferencia: Numerico; cantidad: Numerico; link?: string | null; verificado: boolean }[];
 };

@@ -116,6 +116,31 @@ export function Checkbox({ className, ...props }: React.ComponentProps<"input">)
   );
 }
 
+/** Interruptor de encendido y apagado. */
+export function Switch({
+  encendido,
+  alCambiar,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"button">, "onChange"> & { encendido: boolean; alCambiar: (encendido: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={encendido}
+      onClick={() => alCambiar(!encendido)}
+      className={cn(
+        "inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        encendido ? "bg-primary" : "bg-input",
+        className,
+      )}
+      {...props}
+    >
+      <span className={cn("size-5 rounded-full bg-white shadow transition-transform", encendido && "translate-x-5")} />
+    </button>
+  );
+}
+
 export function Label({ className, ...props }: React.ComponentProps<"label">) {
   return <label className={cn("text-sm font-medium leading-none", className)} {...props} />;
 }

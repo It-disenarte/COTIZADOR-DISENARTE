@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Trash2, TriangleAlert } from "lucide-react";
-import { Badge, Button, Card, CardContent, Checkbox, Input, Label, Select, Textarea } from "@/components/ui";
+import { Badge, Button, Card, CardContent, Checkbox, Input, Label, Select, Switch, Textarea } from "@/components/ui";
 import { type BorradorCotizacion, num, txt } from "@/lib/cotizador/estado";
 import { formatoFraccion, formatoMoneda } from "@/lib/formato";
 import type { ResultadoCotizacion, Snapshot, Variante, OpcionCotizacion } from "@/lib/motor";
@@ -654,6 +654,30 @@ export function PasoResumen({
                 Días naturales que se sostiene el precio. Sale impresa en el PDF.
               </p>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex items-start gap-3 pt-6">
+          <Switch
+            id="mostrar-desglose"
+            encendido={!entrada.ajustes.soloPrecioFinal}
+            alCambiar={(mostrar) =>
+              cambiar((b) => ({ ...b, entrada: { ...b.entrada, ajustes: { ...b.entrada.ajustes, soloPrecioFinal: !mostrar } } }))
+            }
+          />
+          <div className="space-y-1">
+            <Label htmlFor="mostrar-desglose">Mostrar el desglose de precios al cliente</Label>
+            <p className="text-sm text-muted-foreground">
+              {entrada.ajustes.soloPrecioFinal
+                ? "Apagado: el PDF y los mensajes solo muestran el precio final con IVA incluido, sin precios por concepto, subtotal ni IVA."
+                : "Encendido: el PDF muestra el precio de cada concepto, el subtotal, el IVA y el total. Apágalo si el cliente solo debe ver el precio final."}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Aquí abajo tú sigues viendo todo el desglose. Si lo cambias en una cotización ya autorizada, hay que autorizarla
+              de nuevo.
+            </p>
           </div>
         </CardContent>
       </Card>
