@@ -280,6 +280,32 @@ describe("Precios con IVA o de venta", () => {
   });
 });
 
+describe("Productos sin precio", () => {
+  it("se cargan como \"por revisar\", sin costo, y nunca pisan el de un insumo existente", async () => {
+    generar.mockResolvedValue(
+      respuestaIa([
+        { fila: 1, nombre: "Playera blanca vinil textil", costo: 0, unidad: "pieza" },
+        { fila: 3, nombre: "Vinil de corte 1.22", costo: 0, coincideCon: "Vinil de corte 1.22" },
+        // Una fila que no existe en el Excel: inventada.
+        { fila: 90, nombre: "Producto fantasma", costo: 0, unidad: "pieza" },
+      ]),
+    );
+    const { renglones, descartados } = await (await subir(EXCEL_DISENARTE)).json();
+    expect(descartados).toBe(1);
+    expect(renglones[0]).toMatchObject({ sinPrecio: true, costo: "", accionSugerida: "crear" });
+    expect(renglones[1]).toMatchObject({ sinPrecio: true, accionSugerida: "ignorar" });
+
+    const sinPrecio = { archivo: "x.xlsx", cambios: [{ accion: "crear", nombre: "Playera blanca vinil textil", categoria: "Impresión", costo: "", unidadCosto: "pieza", anchoUtilM: "", clave: "p" }] };
+    expect((await aplicar(sinPrecio)).status).toBe(200);
+    expect(await insumoPorNombre("Playera blanca vinil textil")).toMatchObject({ costo: null, requiereRevision: true });
+
+    const vinil = await insumoPorNombre("Vinil de corte 1.22");
+    const res = await aplicar({ archivo: "x.xlsx", cambios: [{ accion: "actualizar", insumoId: vinil.id, costo: "", unidadCosto: "ml", anchoUtilM: "", clave: "v" }] });
+    expect(res.status).toBe(400);
+    expect((await insumoPorNombre("Vinil de corte 1.22")).costo).toBe(vinil.costo);
+  });
+});
+
 describe("Listas de proveedores en PDF", () => {
   it("usa lo que leyó la IA pero lo marca como no comprobado", async () => {
     generar.mockResolvedValue(

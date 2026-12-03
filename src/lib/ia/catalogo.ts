@@ -50,7 +50,7 @@ const ESQUEMA = {
           fila: { type: "integer", description: "Número de fila del Excel (el que va antes de los dos puntos); en PDF, 0." },
           seccion: { type: "string", description: "Título de la sección o tabla donde está el renglón; vacío si no hay." },
           nombre: { type: "string", description: "Nombre del material tal como viene en el archivo." },
-          costo: { type: "number", description: "Precio o costo unitario copiado exacto del archivo, sin hacer cuentas." },
+          costo: { type: "number", description: "Precio o costo unitario copiado exacto del archivo, sin hacer cuentas; 0 si está sin capturar." },
           columnaCosto: { type: "string", description: "Encabezado de la columna de donde sacaste el costo." },
           unidad: { type: "string", enum: [...UNIDADES_IA] },
           anchoUtilM: { type: "number", description: "Ancho del rollo en metros si el nombre o la tabla lo dice (p. ej. 1.22); si no, 0." },
@@ -70,7 +70,7 @@ const ESQUEMA = {
 
 const INSTRUCCIONES = `Eres asistente de costos de Diseñarte México (señalética, impresión gran formato, rotulación, corte láser).
 Te dan una lista de costos (el Excel interno de la empresa o la lista de un proveedor) y el catálogo actual de insumos.
-Extrae los materiales, procesos o productos que tengan precio o costo unitario. Reglas:
+Extrae los materiales, procesos o productos de las listas de precios o costos. Reglas:
 - costo: prefiere el costo SIN IVA y SIN utilidad ni margen. Si hay varias columnas (precio de compra, subtotal, IVA, costo,
   utilidad), usa la que representa ese costo (en el Excel de Diseñarte suele ser "Sub total"). Copia el número tal cual:
   nunca le restes ni le sumes nada, las cuentas las hace el sistema.
@@ -83,7 +83,9 @@ Extrae los materiales, procesos o productos que tengan precio o costo unitario. 
 - unidad: m2 (metro cuadrado), ml (metro lineal de rollo), pieza, lamina (hoja completa de material). Deduce de encabezados
   como "/ ML", "PRECIO DE M2" o "por pieza". Si no se puede saber, "desconocida". No inventes.
 - Ignora: calculadoras, simuladores o cotizadores de ejemplo, filas de totales, parámetros sueltos (tinta por mL, merma, etc.),
-  renglones sin precio o en 0 (o "N/A") y listas de contactos o proveedores.
+  variantes marcadas "N/A" (no existen) y listas de contactos o proveedores.
+- Un producto o material listado con el precio vacío (pendiente de capturar) SÍ se incluye, con costo 0 y su unidad.
+  Si la tabla tiene una columna por variante, un renglón por cada variante, aunque estén vacías.
 - coincideCon: si el renglón es el mismo material que un insumo del catálogo, escribe el nombre del catálogo EXACTO. Ojo:
   la misma tela en secciones distintas (p. ej. impresión JV33 y UV) son insumos distintos. Si no hay uno claro, deja vacío.
 - hoja y fila: de dónde salió el renglón, para poder comprobarlo. En PDF, hoja vacía y fila 0.

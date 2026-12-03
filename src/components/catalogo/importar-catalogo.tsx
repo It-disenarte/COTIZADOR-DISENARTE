@@ -25,12 +25,13 @@ type Decision = {
   conIva: boolean;
 };
 
-const costoDe = (r: RenglonPropuesto, d: Decision, iva: string) => (d.conIva ? quitarIva(r.precioArchivo, iva) : r.precioArchivo);
+const costoDe = (r: RenglonPropuesto, d: Decision, iva: string) => (d.conIva && !r.sinPrecio ? quitarIva(r.precioArchivo, iva) : r.precioArchivo);
 
 function decisionInicial(r: RenglonPropuesto): Decision {
   return {
     seleccionado: r.accionSugerida !== "ignorar",
-    destino: r.coincidencia?.insumoId ?? NUEVO,
+    // Sin precio no hay nada que actualizar en un insumo existente: solo se puede crear.
+    destino: r.sinPrecio ? NUEVO : (r.coincidencia?.insumoId ?? NUEVO),
     unidad: r.unidad ?? r.coincidencia?.unidadActual ?? "",
     nombre: r.nombre,
     conIva: r.traeIva,
@@ -266,7 +267,7 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
                             aria-label={`Insumo para ${r.nombre}`}
                           >
                             <option value={NUEVO}>➕ Crear insumo nuevo</option>
-                            {insumos.map((ins) => (
+                            {!r.sinPrecio && insumos.map((ins) => (
                               <option key={ins.id} value={ins.id}>
                                 {ins.nombre}
                               </option>
@@ -307,17 +308,19 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
                           {actual?.costoActual ? (
                             <span className="text-muted-foreground">{formatoMoneda(actual.costoActual)} → </span>
                           ) : null}
-                          <span className="font-semibold">{formatoMoneda(costo)}</span>
+                          <span className="font-semibold">{r.sinPrecio ? "Sin precio" : formatoMoneda(costo)}</span>
                           {cambio !== null && (
                             <p className={cn("text-xs", Math.abs(cambio) > 0.3 ? "text-accent" : "text-muted-foreground")}>
                               {porcentaje(cambio)}
                             </p>
                           )}
-                          {d.conIva && <p className="text-xs text-muted-foreground">En el archivo {formatoMoneda(r.precioArchivo)} con IVA</p>}
-                          <label className="mt-1 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
-                            <Checkbox checked={d.conIva} onChange={(e) => editar(i, { conIva: e.target.checked })} />
-                            Trae IVA
-                          </label>
+                          {d.conIva && !r.sinPrecio && <p className="text-xs text-muted-foreground">En el archivo {formatoMoneda(r.precioArchivo)} con IVA</p>}
+                          {!r.sinPrecio && (
+                            <label className="mt-1 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+                              <Checkbox checked={d.conIva} onChange={(e) => editar(i, { conIva: e.target.checked })} />
+                              Trae IVA
+                            </label>
+                          )}
                         </td>
                         <td className="px-3 py-3">
                           <Select

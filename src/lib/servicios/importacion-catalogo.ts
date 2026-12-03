@@ -5,7 +5,7 @@ import { insumos, parametros } from "@/lib/db/schema";
 import { ErrorHttp } from "@/lib/errores";
 import { interpretarListaCostos } from "@/lib/ia/catalogo";
 import { buscarCoincidencia, claveImportacion } from "@/lib/importacion/coincidencias";
-import { esXlsx, type Hoja, hojasComoTexto, leerExcel, verificarEnFila } from "@/lib/importacion/excel";
+import { esXlsx, filaConDatos, type Hoja, hojasComoTexto, leerExcel, verificarEnFila } from "@/lib/importacion/excel";
 import { quitarIva } from "@/lib/importacion/iva";
 import { requirePermiso, type UsuarioSesion } from "@/lib/permisos";
 import type { AplicarImportacion } from "@/lib/validacion/importacion";
@@ -23,7 +23,7 @@ export type RenglonPropuesto = {
   id: number;
   origen: { hoja: string; fila: number; seccion: string; columna: string | null; encabezado: string | null };
   nombre: string;
-  /** Costo que se guardaría: sin IVA. */
+  /** Costo que se guardaría: sin IVA. Vacío si el archivo no trae precio. */
   costo: string;
   /** El número como viene en el archivo (en Excel, el valor real de la celda). */
   precioArchivo: string;
@@ -31,6 +31,8 @@ export type RenglonPropuesto = {
   traeIva: boolean;
   /** Ya trae otros costos incluidos (precio de venta): se guarda tal como viene, con advertencia. */
   traeGanancia: boolean;
+  /** Está en la lista pero sin precio: se carga "por revisar" para completarlo después. */
+  sinPrecio: boolean;
   unidad: UnidadCosto | null;
   anchoUtilM: string | null;
   confianza: number;
@@ -121,13 +123,19 @@ export async function analizarArchivoCostos(
   const renglones: RenglonPropuesto[] = [];
 
   for (const r of datos.filas) {
-    if (r.costo <= 0) continue;
+    const sinPrecio = r.costo <= 0;
 
     // En Excel el número tiene que existir en esa fila; si no, se descarta (la IA no inventa precios).
     let costo = redondear4(r.costo);
     let columna: string | null = null;
     let encabezado: string | null = r.columnaCosto || null;
-    if (excel) {
+    if (excel && sinPrecio) {
+      // Sin número que comprobar, al menos la fila tiene que existir y tener algo escrito.
+      if (!filaConDatos(hojas, r.hoja, r.fila)) {
+        descartados++;
+        continue;
+      }
+    } else if (excel) {
       const celda = verificarEnFila(hojas, r.hoja, r.fila, r.costo);
       if (!celda) {
         descartados++;
@@ -139,9 +147,10 @@ export async function analizarArchivoCostos(
     }
 
     // El número se comprueba como viene; el IVA se quita aquí, no lo calcula la IA.
-    const precioArchivo = costo;
+    const precioArchivo = sinPrecio ? "" : costo;
+    if (sinPrecio) costo = "";
     // Los precios que ya traen otros costos se dejan tal como vienen (decisión del dueño).
-    const traeIva = r.incluyeIva && !r.incluyeUtilidad;
+    const traeIva = !sinPrecio && r.incluyeIva && !r.incluyeUtilidad;
     if (traeIva) costo = quitarIva(precioArchivo, iva);
 
     const unidad = r.unidad === "desconocida" ? null : r.unidad;
@@ -156,7 +165,8 @@ export async function analizarArchivoCostos(
     if (!excel) avisos.push("Leído de un documento: compara el precio contra el archivo.");
     if (r.confianza < 0.7) avisos.push("La IA no está segura de este renglón.");
     if (!unidad) avisos.push("No se sabe la unidad: elígela.");
-    if (r.incluyeUtilidad) {
+    if (sinPrecio) avisos.push("Sin precio en el archivo: se carga como “por revisar” y no se puede cotizar hasta capturar su costo.");
+    if (r.incluyeUtilidad && !sinPrecio) {
       avisos.push(
         "Este precio ya trae otros costos incluidos (ganancia, mano de obra, IVA…) y se guarda tal como viene. Al cotizarlo, el cotizador le suma ganancia e IVA encima.",
       );
@@ -166,7 +176,7 @@ export async function analizarArchivoCostos(
     let accion: Accion;
     if (insumo && encontrada) {
       const actual = insumo.costo === null ? null : Number(insumo.costo);
-      const cambio = actual && actual > 0 ? (Number(costo) - actual) / actual : null;
+      const cambio = !sinPrecio && actual && actual > 0 ? (Number(costo) - actual) / actual : null;
       coincidencia = {
         insumoId: insumo.id,
         nombre: insumo.nombre,
@@ -188,15 +198,16 @@ export async function analizarArchivoCostos(
         (!unidad && !insumo.unidadCosto) ||
         r.confianza < 0.7;
       const igual = insumo.costo !== null && Number(insumo.costo) === Number(costo) && (!unidad || unidad === insumo.unidadCosto);
-      accion = igual || riesgoso ? "ignorar" : "actualizar";
-      if (igual) avisos.unshift("Sin cambios: el costo ya es el mismo.");
+      accion = igual || riesgoso || sinPrecio ? "ignorar" : "actualizar";
+      if (sinPrecio) avisos.unshift("Ya está en el catálogo: sin precio no hay nada que actualizar.");
+      else if (igual) avisos.unshift("Sin cambios: el costo ya es el mismo.");
     } else {
       // Nuevo: solo se propone crear si es claro; si no, se deja para que la persona decida.
       accion = unidad && r.confianza >= 0.8 ? "crear" : "ignorar";
     }
 
     // Cambiar el costo real de un insumo por un precio con otros costos lo tiene que decidir la persona.
-    if (r.incluyeUtilidad && accion === "actualizar") accion = "ignorar";
+    if (r.incluyeUtilidad && !sinPrecio && accion === "actualizar") accion = "ignorar";
 
     renglones.push({
       id: renglones.length,
@@ -205,7 +216,8 @@ export async function analizarArchivoCostos(
       costo,
       precioArchivo,
       traeIva,
-      traeGanancia: r.incluyeUtilidad,
+      traeGanancia: r.incluyeUtilidad && !sinPrecio,
+      sinPrecio,
       unidad,
       anchoUtilM: r.anchoUtilM > 0 ? redondear4(r.anchoUtilM) : null,
       confianza: r.confianza,
@@ -272,14 +284,15 @@ export async function aplicarImportacion(
           .where(eq(insumos.id, cambio.insumoId));
         actualizados++;
       } else {
+        const sinCosto = cambio.costo === null;
         await tx.insert(insumos).values({
           nombre: cambio.nombre,
           categoria: cambio.categoria,
           costo: cambio.costo,
           unidadCosto: cambio.unidadCosto,
           anchoUtilM: cambio.anchoUtilM ?? null,
-          fuente: nota,
-          requiereRevision: false,
+          fuente: sinCosto ? `Sin precio en el archivo: falta capturar su costo. ${nota}` : nota,
+          requiereRevision: sinCosto,
           clavesImportacion: [cambio.clave],
         });
         creados++;

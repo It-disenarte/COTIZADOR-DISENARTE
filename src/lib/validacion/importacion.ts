@@ -3,7 +3,6 @@ import { UNIDADES_COSTO } from "@/lib/catalogo/constantes";
 import { decimal, decimalOpcional, textoRequerido, Uuid } from "./comunes";
 
 const comunes = {
-  costo: decimal({ min: 0 }),
   // Al aplicar la unidad es obligatoria: sin ella el motor no sabe cómo usar el costo.
   unidadCosto: z.enum(UNIDADES_COSTO, { error: "Elige la unidad de cada renglón que vas a aplicar." }),
   anchoUtilM: decimalOpcional({ min: 0 }),
@@ -16,9 +15,11 @@ export const AplicarImportacion = z.object({
   cambios: z
     .array(
       z.discriminatedUnion("accion", [
-        z.object({ accion: z.literal("actualizar"), insumoId: Uuid, ...comunes }),
+        z.object({ accion: z.literal("actualizar"), insumoId: Uuid, costo: decimal({ min: 0 }), ...comunes }),
         z.object({
           accion: z.literal("crear"),
+          // Vacío: el producto se crea "por revisar", sin costo.
+          costo: decimalOpcional({ min: 0 }),
           nombre: textoRequerido(200, "Escribe el nombre del insumo nuevo."),
           categoria: textoRequerido(100, "Escribe la categoría del insumo nuevo."),
           ...comunes,

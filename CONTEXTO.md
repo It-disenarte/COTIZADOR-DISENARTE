@@ -348,6 +348,8 @@ cliente** de los insumos (Catálogo → Insumos → "Sugerir con IA"; se revisa 
   (`lib/importacion/iva.ts`) y la persona puede corregirlo por renglón. Los precios que **ya traen otros costos**
   (`incluyeUtilidad`, p. ej. lista de mostrador) se guardan **tal como vienen** (ni el IVA se les quita), con advertencia
   en la revisión y en la nota del insumo; no se preselecciona que reemplacen el costo de un insumo existente.
+- Los productos listados **sin precio** (decisión del dueño) se pueden crear **"por revisar"**, con costo vacío: no se
+  pueden cotizar hasta capturarlo y nunca actualizan (ni borran) el costo de un insumo existente. Las variantes "N/A" se omiten.
 - A la IA de mensajes solo se le mandan **precios de venta**, jamás costos.
 - Vercel no acepta peticiones de más de 4.5 MB: los archivos se limitan a 4 MB y las fotos se reducen en el
   navegador. Las rutas de IA llevan `maxDuration = 60`.

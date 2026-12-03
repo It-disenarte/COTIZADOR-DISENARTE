@@ -53,6 +53,12 @@ export function hojasComoTexto(hojas: Hoja[]): string {
     .join("\n\n");
 }
 
+const buscarHoja = (hojas: Hoja[], nombre: string) => hojas.find((h) => h.nombre.toLowerCase() === nombre.trim().toLowerCase());
+
+/** La fila existe y tiene algo escrito: lo único que se puede comprobar de un renglón sin precio. */
+export const filaConDatos = (hojas: Hoja[], hojaNombre: string, fila: number): boolean =>
+  !!buscarHoja(hojas, hojaNombre)?.filas[fila - 1]?.some((c) => c !== null);
+
 /**
  * Comprueba que un número que dio la IA existe de verdad en esa fila del Excel.
  * Devuelve el valor exacto de la celda y el encabezado de su columna (el texto más
@@ -64,7 +70,7 @@ export function verificarEnFila(
   fila: number,
   valor: number,
 ): { valor: number; columna: string; encabezado: string | null } | null {
-  const hoja = hojas.find((h) => h.nombre.toLowerCase() === hojaNombre.trim().toLowerCase());
+  const hoja = buscarHoja(hojas, hojaNombre);
   const celdas = hoja?.filas[fila - 1];
   if (!hoja || !celdas) return null;
 
