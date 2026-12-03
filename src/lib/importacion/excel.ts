@@ -11,11 +11,11 @@ const COLUMNAS_MAXIMAS = 26;
 /** Un .xlsx es un ZIP: empieza con "PK". */
 export const esXlsx = (bytes: Uint8Array) => bytes[0] === 0x50 && bytes[1] === 0x4b;
 
-export async function leerExcel(bytes: Uint8Array): Promise<Hoja[]> {
+export async function leerExcel(bytes: Uint8Array, filasMaximas = FILAS_MAXIMAS_POR_HOJA): Promise<Hoja[]> {
   const hojas = await readXlsxFile(Buffer.from(bytes), { trim: true });
   return hojas.map((h) => ({
     nombre: h.sheet.trim(),
-    filas: h.data.slice(0, FILAS_MAXIMAS_POR_HOJA).map((fila) =>
+    filas: h.data.slice(0, filasMaximas).map((fila) =>
       fila.slice(0, COLUMNAS_MAXIMAS).map((c): Celda => {
         if (c === null || c === undefined) return null;
         if (typeof c === "number") return c;

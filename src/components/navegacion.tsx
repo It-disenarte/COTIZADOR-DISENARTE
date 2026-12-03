@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePlus2, FolderClock, House, KeyRound, LogOut, Package, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
+import { FilePlus2, FolderClock, House, KeyRound, LogOut, Package, PanelLeftClose, PanelLeftOpen, Store, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,6 +18,7 @@ type Elemento = { href: string; etiqueta: string; icono: typeof House; permiso?:
 const ELEMENTOS: Elemento[] = [
   { href: "/inicio", etiqueta: "Inicio", icono: House },
   { href: "/cotizaciones/nueva", etiqueta: "Nueva cotización", icono: FilePlus2, permiso: "cotizaciones.propias" },
+  { href: "/mostrador", etiqueta: "Productos de mostrador", icono: Store, permiso: "catalogo.ver" },
   { href: "/cotizaciones", etiqueta: "Mis cotizaciones", icono: FolderClock, permiso: "cotizaciones.propias" },
   { href: "/catalogo", etiqueta: "Catálogo", icono: Package, permiso: "catalogo.ver" },
   { href: "/usuarios", etiqueta: "Usuarios", icono: Users, permiso: "usuarios.gestionar" },

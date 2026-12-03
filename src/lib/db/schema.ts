@@ -108,6 +108,28 @@ export const zonaEnum = pgEnum("zona", ZONAS);
 const dinero = (nombre: string) => numeric(nombre, { precision: 14, scale: 4 });
 const medida = (nombre: string) => numeric(nombre, { precision: 12, scale: 4 });
 
+/**
+ * Lista de precios de mostrador: precios de venta ya fijos, solo para consulta. A propósito no se
+ * relaciona con insumos ni cotizaciones.
+ */
+export const productosMostrador = pgTable(
+  "productos_mostrador",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    producto: text("producto").notNull(),
+    material: text("material"),
+    /** Como se lee: "1pz", "12pzs"… */
+    cantidad: text("cantidad"),
+    /** Uno o varios precios con nombre ("1 tono", "2 tonos"). precio null = por capturar. */
+    precios: jsonb("precios").$type<{ etiqueta: string; precio: string | null }[]>().notNull(),
+    nota: text("nota"),
+    /** Producto + material + cantidad normalizados: así volver a importar actualiza en vez de duplicar. */
+    clave: text("clave").notNull(),
+    ...tiempos,
+  },
+  (t) => [uniqueIndex("productos_mostrador_clave").on(t.clave)],
+);
+
 /** A quién se le compra. Qué insumos surte cada uno está en insumos_proveedores. */
 export const proveedores = pgTable("proveedores", {
   id: uuid("id").primaryKey().defaultRandom(),

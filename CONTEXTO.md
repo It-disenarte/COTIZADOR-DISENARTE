@@ -289,6 +289,20 @@ etiqueta. Se abre con `/cotizaciones/nueva?tipo=digital`.
   `components/cotizador/asistente-digital.tsx`, `pasos-digital.tsx` y `paso-brief.tsx`. Pruebas:
   `tests/digital.test.ts` y `tests/digitalizacion-api.test.ts`.
 
+### 6.2 Productos de mostrador
+
+Menú "Productos de mostrador" (`/mostrador`): lista de **precios de venta ya fijos, con IVA**, para que ventas conteste
+rápido (decisión del dueño). Es **solo de consulta**: tabla propia (`productos_mostrador`), sin relación con insumos,
+motor, cotizaciones ni PDF. Cada producto tiene material, cantidad, nota y **uno o varios precios con nombre** ("1 tono",
+"2 tonos"; vacío = por capturar). Se ve como acordeón por nombre de producto, con buscador (palabras en cualquier orden,
+sin acentos, "30 x 40" = "30x40"). Todos la ven; crea, importa y borra quien edita el catálogo.
+
+- **Importar Excel** (`lib/importacion/mostrador.ts`, **sin IA**): tablas con encabezados "Producto", "Material", "Cantidad"
+  y columnas con "Precio" (una por variante). Se muestra qué entra y qué cambia antes de aplicar. Producto + material +
+  cantidad identifican el renglón: reimportar actualiza precios, una casilla vacía no borra el precio, "N/A" quita esa
+  variante y nunca se eliminan productos. Los comentarios de las celdas de Excel no se leen.
+- Pruebas: `tests/mostrador.test.ts`.
+
 ---
 
 ## 7. Decisiones tomadas (y por qué)
