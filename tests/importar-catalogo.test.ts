@@ -281,6 +281,14 @@ describe("Precios con IVA o de venta", () => {
   });
 });
 
+describe("Tiempo para leer una lista", () => {
+  it("a la IA se le dan 3 minutos y se le pide razonar poco: es una respuesta larga", async () => {
+    generar.mockResolvedValue(respuestaIa([{ fila: 1, nombre: "Vinil", costo: 0, unidad: "pieza" }]));
+    await subir(EXCEL_DISENARTE);
+    expect(generar.mock.lastCall?.[0].config).toMatchObject({ httpOptions: { timeout: 180_000 }, thinkingConfig: { thinkingLevel: "LOW" } });
+  });
+});
+
 describe("Categorías de insumos", () => {
   it("incluye Textiles y vuelve a ofrecer las que se agregaron al catálogo", () => {
     expect(opcionesCategoria()).toContain("Textiles");

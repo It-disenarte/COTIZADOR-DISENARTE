@@ -1,5 +1,5 @@
 import "server-only";
-import { GoogleGenAI, type Part } from "@google/genai";
+import { GoogleGenAI, type Part, type ThinkingLevel } from "@google/genai";
 import { and, count, eq, gte } from "drizzle-orm";
 import type { z } from "zod";
 import { db } from "@/lib/db";
@@ -33,6 +33,10 @@ type Consulta<T> = {
   esquemaJson: Record<string, unknown>;
   /** Validación de lo que devuelve: si no cumple, no se usa. */
   esquemaZod: z.ZodType<T>;
+  /** Para tareas largas; sin él, TIEMPO_MAXIMO_MS. La ruta necesita un `maxDuration` mayor. */
+  tiempoMaximoMs?: number;
+  /** Tareas de copiar datos: el modelo razona lo mínimo y contesta mucho antes. */
+  pensarPoco?: boolean;
   /** Búsqueda en Google (grounding) para tener fuentes reales. */
   busqueda?: boolean;
   /** Lo que se guarda de la entrada (nunca archivos completos). */
@@ -86,6 +90,7 @@ export async function consultarGemini<T>(consulta: Consulta<T>): Promise<{ datos
   await exigirCupo(consulta.actor.id);
 
   const modelo = modeloGemini();
+  const tiempoMaximo = consulta.tiempoMaximoMs ?? TIEMPO_MAXIMO_MS;
   const inicio = Date.now();
   const registrar = (exito: boolean, salida: unknown) =>
     db.insert(llamadasIa).values({
@@ -109,8 +114,10 @@ export async function consultarGemini<T>(consulta: Consulta<T>): Promise<{ datos
         responseMimeType: "application/json",
         responseJsonSchema: consulta.esquemaJson,
         temperature: 0.2,
+        // El nivel de razonamiento solo lo entienden los modelos Gemini 3 en adelante.
+        thinkingConfig: consulta.pensarPoco && /^gemini-[3-9]/.test(modelo) ? { thinkingLevel: "LOW" as ThinkingLevel } : undefined,
         tools: consulta.busqueda ? [{ googleSearch: {} }] : undefined,
-        httpOptions: { timeout: TIEMPO_MAXIMO_MS },
+        httpOptions: { timeout: tiempoMaximo },
       },
     });
     texto = respuesta.text ?? "";
@@ -121,7 +128,7 @@ export async function consultarGemini<T>(consulta: Consulta<T>): Promise<{ datos
     const detalle = error instanceof Error ? error.message : String(error);
     await registrar(false, { error: detalle.slice(0, 500) });
     console.error("[ia] Gemini falló", detalle);
-    const motivo = motivoDeFallo(error, { agotoElTiempo: Date.now() - inicio >= TIEMPO_MAXIMO_MS - 1000, modelo });
+    const motivo = motivoDeFallo(error, { agotoElTiempo: Date.now() - inicio >= tiempoMaximo - 1000, modelo });
     throw new ErrorHttp(424, `${motivo} Mientras tanto, captura a mano.`, "IA_FALLO");
   }
 

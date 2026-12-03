@@ -5,7 +5,7 @@ import { requireSesion } from "@/lib/sesion";
 import { analizarArchivoCostos } from "@/lib/servicios/importacion-catalogo";
 
 // La IA puede tardar en leer un PDF o un Excel de varias hojas.
-export const maxDuration = 60;
+export const maxDuration = 200;
 
 /**
  * Analiza un archivo de costos (Excel, PDF o imagen) y devuelve la propuesta de cambios.

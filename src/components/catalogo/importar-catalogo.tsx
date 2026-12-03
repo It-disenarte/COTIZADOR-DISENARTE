@@ -164,7 +164,7 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
             </div>
             <Button type="button" onClick={analizar} disabled={!archivo || analizando}>
               {analizando ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}
-              {analizando ? "Analizando… (hasta un minuto)" : "Analizar archivo"}
+              {analizando ? "Analizando… (puede tardar hasta 3 minutos)" : "Analizar archivo"}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">

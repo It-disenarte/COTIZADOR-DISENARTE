@@ -112,6 +112,10 @@ export async function interpretarListaCostos(
   return consultarGemini({
     actor,
     tarea: "catalogo",
+    // Una lista de precios produce una respuesta larga y con el minuto de las demás tareas no alcanzaba.
+    // Razonar poco basta: la IA solo copia renglones y cada precio se comprueba contra su celda.
+    tiempoMaximoMs: 180_000,
+    pensarPoco: true,
     instrucciones: INSTRUCCIONES,
     partes,
     esquemaJson: ESQUEMA,
