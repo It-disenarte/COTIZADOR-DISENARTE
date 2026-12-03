@@ -43,7 +43,7 @@ function obtenerCliente(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new ErrorHttp(
-      503,
+      424,
       "La IA no está configurada todavía (falta GEMINI_API_KEY). Mientras tanto, captura a mano.",
       "IA_SIN_CONFIGURAR",
     );
@@ -120,7 +120,7 @@ export async function consultarGemini<T>(consulta: Consulta<T>): Promise<{ datos
     const detalle = error instanceof Error ? error.message : String(error);
     await registrar(false, { error: detalle.slice(0, 500) });
     console.error("[ia] Gemini falló", detalle);
-    throw new ErrorHttp(502, "No se pudo consultar a la IA en este momento. Intenta de nuevo o captura a mano.", "IA_FALLO");
+    throw new ErrorHttp(424, "No se pudo consultar a la IA en este momento. Intenta de nuevo o captura a mano.", "IA_FALLO");
   }
 
   let datos: T;
@@ -129,7 +129,7 @@ export async function consultarGemini<T>(consulta: Consulta<T>): Promise<{ datos
   } catch {
     await registrar(false, { error: "respuesta inválida", texto: texto.slice(0, 2000) });
     throw new ErrorHttp(
-      502,
+      424,
       "La IA respondió algo que no se pudo leer. Intenta de nuevo o captura a mano.",
       "IA_RESPUESTA_INVALIDA",
     );

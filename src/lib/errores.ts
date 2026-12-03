@@ -1,4 +1,6 @@
-export type EstadoHttp = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 429 | 502 | 503;
+// Sin 502 ni 503: el proxy del servidor puede cambiar esas respuestas por su propia página y el vendedor se queda
+// sin saber qué pasó. Los fallos de la IA van con 424 (falló algo de lo que dependemos).
+export type EstadoHttp = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 422 | 424 | 429;
 
 export class ErrorHttp extends Error {
   constructor(

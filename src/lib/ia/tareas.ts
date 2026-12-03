@@ -115,7 +115,7 @@ export async function leerLevantamiento(
     }));
 
   if (filas.length === 0) {
-    throw new ErrorHttp(502, "La IA no encontró piezas en el archivo. Revisa que sea el levantamiento correcto.", "IA_SIN_FILAS");
+    throw new ErrorHttp(422, "La IA no encontró piezas en el archivo. Revisa que sea el levantamiento correcto.", "IA_SIN_FILAS");
   }
   return { areas, filas, notas: datos.notas, modelo };
 }

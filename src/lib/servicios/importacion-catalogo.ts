@@ -190,7 +190,13 @@ export async function analizarArchivoCostos(
   }
 
   if (renglones.length === 0) {
-    throw new ErrorHttp(502, "No se encontraron costos que se puedan importar en el archivo.", "IMPORTACION_VACIA");
+    // Lo que la IA anotó suele explicar por qué (precios de venta, listas de proveedores…).
+    const motivo = datos.notas.length ? ` La IA anotó: ${datos.notas.join(" ").slice(0, 400)}` : "";
+    throw new ErrorHttp(
+      422,
+      `No se encontraron costos que se puedan importar. Aquí solo entran costos de materiales sin IVA ni ganancia; no precios de venta ni listas de proveedores.${motivo}`,
+      "IMPORTACION_VACIA",
+    );
   }
 
   const notas = [...datos.notas];

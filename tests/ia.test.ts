@@ -79,7 +79,7 @@ describe("Sin llave de Gemini", () => {
   it("avisa que la IA no está configurada y no llama a nada", async () => {
     vi.stubEnv("GEMINI_API_KEY", "");
     const res = await pedirAlcance();
-    expect(res.status).toBe(503);
+    expect(res.status).toBe(424);
     expect((await res.json()).codigo).toBe("IA_SIN_CONFIGURAR");
     expect(generar).not.toHaveBeenCalled();
   });
@@ -154,16 +154,16 @@ describe("9.1 Leer levantamiento", () => {
   it("si la IA responde algo que no cumple el esquema, no se usa y queda registrado", async () => {
     generar.mockResolvedValue(respuesta({ areas: ["A"], filas: [{ concepto: "X", anchoM: -5 }] }));
     const res = await subirLevantamiento(pdfFalso());
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(424);
     expect((await res.json()).codigo).toBe("IA_RESPUESTA_INVALIDA");
     const filas = await db.select().from(llamadasIa).where(eq(llamadasIa.exito, false));
     expect(filas.length).toBeGreaterThan(0);
   });
 
-  it("si Gemini falla (red, cuota), responde 502 con un mensaje claro", async () => {
+  it("si Gemini falla (red, cuota), responde con un mensaje claro", async () => {
     generar.mockRejectedValue(new Error("RESOURCE_EXHAUSTED"));
     const res = await subirLevantamiento(pdfFalso());
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(424);
     expect((await res.json()).error).toContain("captura a mano");
   });
 });
@@ -227,7 +227,7 @@ describe("Límite por usuario", () => {
     generar.mockRejectedValueOnce(new Error("fallo"));
 
     expect((await pedirAlcance(cookieVentas)).status).toBe(200);
-    expect((await pedirAlcance(cookieVentas)).status).toBe(502);
+    expect((await pedirAlcance(cookieVentas)).status).toBe(424);
     const tercera = await pedirAlcance(cookieVentas);
     expect(tercera.status).toBe(429);
     expect((await tercera.json()).error).toContain("2 consultas");

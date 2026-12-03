@@ -65,7 +65,10 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
         body: formulario,
       });
       const datos = await respuesta.json().catch(() => ({}));
-      if (!respuesta.ok) throw new Error(datos.error ?? "No se pudo analizar el archivo.");
+      // Sin mensaje, contestó el servidor o su proxy y no la app: el código ayuda a quien revise el registro.
+      if (!respuesta.ok) {
+        throw new Error(datos.error ?? `No se pudo analizar el archivo (el servidor respondió ${respuesta.status}). Intenta de nuevo; si se repite, avisa al administrador.`);
+      }
       const leida = datos as PropuestaImportacion;
       setPropuesta(leida);
       setDecisiones(leida.renglones.map(decisionInicial));
