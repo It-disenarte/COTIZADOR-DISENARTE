@@ -8,6 +8,7 @@ const comunes = {
   unidadCosto: z.enum(UNIDADES_COSTO, { error: "Elige la unidad de cada renglón que vas a aplicar." }),
   anchoUtilM: decimalOpcional({ min: 0 }),
   clave: z.string().trim().min(1).max(400),
+  otrosCostos: z.boolean().optional(),
 };
 
 export const AplicarImportacion = z.object({

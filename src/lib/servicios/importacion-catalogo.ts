@@ -27,9 +27,9 @@ export type RenglonPropuesto = {
   costo: string;
   /** El número como viene en el archivo (en Excel, el valor real de la celda). */
   precioArchivo: string;
-  /** El archivo lo trae con IVA: `costo` ya va sin él (la persona puede corregirlo). */
+  /** Se le quitó el IVA para llegar a `costo` (la persona puede corregirlo). */
   traeIva: boolean;
-  /** Es un precio de venta, ya con ganancia: no es un costo. */
+  /** Ya trae otros costos incluidos (precio de venta): se guarda tal como viene, con advertencia. */
   traeGanancia: boolean;
   unidad: UnidadCosto | null;
   anchoUtilM: string | null;
@@ -140,7 +140,9 @@ export async function analizarArchivoCostos(
 
     // El número se comprueba como viene; el IVA se quita aquí, no lo calcula la IA.
     const precioArchivo = costo;
-    if (r.incluyeIva) costo = quitarIva(precioArchivo, iva);
+    // Los precios que ya traen otros costos se dejan tal como vienen (decisión del dueño).
+    const traeIva = r.incluyeIva && !r.incluyeUtilidad;
+    if (traeIva) costo = quitarIva(precioArchivo, iva);
 
     const unidad = r.unidad === "desconocida" ? null : r.unidad;
     const clave = claveImportacion(r.seccion, r.nombre);
@@ -155,7 +157,9 @@ export async function analizarArchivoCostos(
     if (r.confianza < 0.7) avisos.push("La IA no está segura de este renglón.");
     if (!unidad) avisos.push("No se sabe la unidad: elígela.");
     if (r.incluyeUtilidad) {
-      avisos.push("Es un precio de venta, ya con ganancia: si lo cargas como costo, el cotizador le sumará ganancia otra vez.");
+      avisos.push(
+        "Este precio ya trae otros costos incluidos (ganancia, mano de obra, IVA…) y se guarda tal como viene. Al cotizarlo, el cotizador le suma ganancia e IVA encima.",
+      );
     }
 
     let coincidencia: RenglonPropuesto["coincidencia"] = null;
@@ -191,8 +195,8 @@ export async function analizarArchivoCostos(
       accion = unidad && r.confianza >= 0.8 ? "crear" : "ignorar";
     }
 
-    // Un precio de venta nunca se marca solo: lo tiene que decidir la persona.
-    if (r.incluyeUtilidad) accion = "ignorar";
+    // Cambiar el costo real de un insumo por un precio con otros costos lo tiene que decidir la persona.
+    if (r.incluyeUtilidad && accion === "actualizar") accion = "ignorar";
 
     renglones.push({
       id: renglones.length,
@@ -200,7 +204,7 @@ export async function analizarArchivoCostos(
       nombre: r.nombre,
       costo,
       precioArchivo,
-      traeIva: r.incluyeIva,
+      traeIva,
       traeGanancia: r.incluyeUtilidad,
       unidad,
       anchoUtilM: r.anchoUtilM > 0 ? redondear4(r.anchoUtilM) : null,
@@ -251,6 +255,8 @@ export async function aplicarImportacion(
     let actualizados = 0;
     let creados = 0;
     for (const cambio of datos.cambios) {
+      // La advertencia se queda en la nota del insumo, que se ve en el catálogo al cotizar.
+      const nota = cambio.otrosCostos ? `OJO: este precio ya trae otros costos incluidos. ${fuente}` : fuente;
       if (cambio.accion === "actualizar") {
         await tx
           .update(insumos)
@@ -258,7 +264,7 @@ export async function aplicarImportacion(
             costo: cambio.costo,
             unidadCosto: cambio.unidadCosto,
             ...(cambio.anchoUtilM ? { anchoUtilM: cambio.anchoUtilM } : {}),
-            fuente,
+            fuente: nota,
             requiereRevision: false,
             // Se recuerda cómo aparece en el archivo para reconocerlo directo la próxima vez.
             clavesImportacion: sql`(select array(select distinct unnest(${insumos.clavesImportacion} || array[${cambio.clave}]::text[])))`,
@@ -272,7 +278,7 @@ export async function aplicarImportacion(
           costo: cambio.costo,
           unidadCosto: cambio.unidadCosto,
           anchoUtilM: cambio.anchoUtilM ?? null,
-          fuente,
+          fuente: nota,
           requiereRevision: false,
           clavesImportacion: [cambio.clave],
         });

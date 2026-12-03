@@ -252,7 +252,7 @@ describe("Analizar el Excel de costos de Diseñarte", () => {
 });
 
 describe("Precios con IVA o de venta", () => {
-  it("al precio que viene con IVA se le quita, aunque el número se compruebe como viene en la celda", async () => {
+  it("a un costo que solo viene con IVA se le quita, aunque el número se compruebe como viene en la celda", async () => {
     generar.mockResolvedValue(respuestaIa([{ fila: 3, nombre: "Vinil nuevo con IVA", costo: 110.35, incluyeIva: true }]));
     const { renglones, iva } = await (await subir(EXCEL_DISENARTE)).json();
     expect(Number(iva)).toBe(0.16);
@@ -260,13 +260,23 @@ describe("Precios con IVA o de venta", () => {
     expect(renglones[0]).toMatchObject({ precioArchivo: "110.35", costo: "95.1293", traeIva: true, verificado: true, accionSugerida: "crear" });
   });
 
-  it("un precio de venta se muestra con la advertencia, pero nunca se marca solo", async () => {
+  it("un precio con otros costos incluidos se sube tal como viene, con la advertencia", async () => {
     generar.mockResolvedValue(
       respuestaIa([{ fila: 3, nombre: "Señalética de mostrador", costo: 110.35, unidad: "pieza", incluyeIva: true, incluyeUtilidad: true }]),
     );
     const { renglones } = await (await subir(EXCEL_DISENARTE)).json();
-    expect(renglones[0]).toMatchObject({ traeGanancia: true, accionSugerida: "ignorar" });
-    expect(renglones[0].avisos.join(" ")).toContain("ya con ganancia");
+    expect(renglones[0]).toMatchObject({ costo: "110.35", traeIva: false, traeGanancia: true, accionSugerida: "crear" });
+    expect(renglones[0].avisos.join(" ")).toContain("ya trae otros costos incluidos");
+
+    const res = await aplicar({
+      archivo: "mostrador.xlsx",
+      cambios: [
+        { accion: "crear", nombre: "Señalética de mostrador", categoria: "Otros", costo: "110.35", unidadCosto: "pieza", anchoUtilM: "", clave: "m", otrosCostos: true },
+      ],
+    });
+    expect(res.status).toBe(200);
+    // La advertencia queda en la nota del insumo, para quien lo cotice después.
+    expect((await insumoPorNombre("Señalética de mostrador")).fuente).toContain("ya trae otros costos incluidos");
   });
 });
 

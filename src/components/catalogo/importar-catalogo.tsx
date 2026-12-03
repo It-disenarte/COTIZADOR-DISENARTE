@@ -102,11 +102,11 @@ export function ImportarCatalogo({ insumos }: { insumos: InsumoOpcion[] }) {
     setError(null);
     setAplicando(true);
     try {
-      const cambios: Record<string, string>[] = [];
+      const cambios: Record<string, string | boolean>[] = [];
       propuesta.renglones.forEach((r, i) => {
         const d = decisiones[i];
         if (!d.seleccionado) return;
-        const comunes = { costo: costoDe(r, d, propuesta.iva), unidadCosto: d.unidad, anchoUtilM: r.anchoUtilM ?? "", clave: r.clave };
+        const comunes = { costo: costoDe(r, d, propuesta.iva), unidadCosto: d.unidad, anchoUtilM: r.anchoUtilM ?? "", clave: r.clave, otrosCostos: r.traeGanancia };
         cambios.push(
           d.destino === NUEVO
             ? { accion: "crear", nombre: d.nombre, categoria: d.categoria, ...comunes }

@@ -345,8 +345,9 @@ cliente** de los insumos (Catálogo → Insumos → "Sugerir con IA"; se revisa 
 - En la importación de costos desde Excel, **cada número que propone la IA se verifica contra la celda real**;
   si no está en esa fila, el renglón se descarta. Así no puede inventar precios.
 - **Precios con IVA** (decisión del dueño): la IA solo marca `incluyeIva`; el sistema lo quita con el parámetro `iva`
-  (`lib/importacion/iva.ts`) y la persona puede corregirlo por renglón. Los **precios de venta** (`incluyeUtilidad`) se
-  muestran con advertencia y nunca se preseleccionan: cargados como costo, el cotizador les sumaría ganancia otra vez.
+  (`lib/importacion/iva.ts`) y la persona puede corregirlo por renglón. Los precios que **ya traen otros costos**
+  (`incluyeUtilidad`, p. ej. lista de mostrador) se guardan **tal como vienen** (ni el IVA se les quita), con advertencia
+  en la revisión y en la nota del insumo; no se preselecciona que reemplacen el costo de un insumo existente.
 - A la IA de mensajes solo se le mandan **precios de venta**, jamás costos.
 - Vercel no acepta peticiones de más de 4.5 MB: los archivos se limitan a 4 MB y las fotos se reducen en el
   navegador. Las rutas de IA llevan `maxDuration = 60`.
