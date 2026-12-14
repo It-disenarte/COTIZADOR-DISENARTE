@@ -282,8 +282,10 @@ function calcularFijos(
     );
     viaticos = d(op.viaticos.personas).times(d(op.viaticos.dias)).times(montoDia);
 
-    // Diario: un viaje redondo por día de trabajo. Una vez: se quedan, así que es un viaje redondo.
-    const viajes = op.traslado.modo === "diario" ? elegir(op.traslado.viajesRedondos, op.instalacion.dias) : d(1);
+    // Diario: un viaje redondo por día de instalación; si solo es entrega (sin instalación), uno.
+    // Una vez: se quedan, así que es un viaje redondo.
+    const viajesPorDefecto = op.instalacion.incluye ? op.instalacion.dias : 1;
+    const viajes = op.traslado.modo === "diario" ? elegir(op.traslado.viajesRedondos, viajesPorDefecto) : d(1);
     const km = d(op.traslado.kmPorTrayecto).times(2).times(viajes);
 
     if (km.gt(0)) {
@@ -705,6 +707,20 @@ function alertasDeOperacion(entrada: EntradaNormalizada, snapshot: Snapshot, ale
   const sinTraslado = d(op.traslado.kmPorTrayecto).lte(0);
   if (op.instalacion.incluye && !op.trabajoEnInstalacionesDisenarte && op.viaticos.tipo === "foraneo" && sinTraslado) {
     alertasGenerales.push({ codigo: "TRASLADO_EN_CERO", mensaje: "Hay instalación foránea pero el traslado quedó en cero." });
+  }
+  // Marcar "Incluye envío" y que no cambie el precio confunde: se dice qué falta.
+  if (entrada.incluyeEnvio && !op.instalacion.incluye) {
+    if (op.trabajoEnInstalacionesDisenarte) {
+      alertasGenerales.push({
+        codigo: "ENVIO_SIN_COSTO",
+        mensaje: "Incluye envío, pero está marcado que el trabajo se hace en Diseñarte: el viaje de entrega no se está cobrando.",
+      });
+    } else if (sinTraslado && d(op.traslado.casetasPorViaje).lte(0)) {
+      alertasGenerales.push({
+        codigo: "ENVIO_SIN_COSTO",
+        mensaje: "Incluye envío, pero el viaje de entrega no se está cobrando: faltan los km por trayecto.",
+      });
+    }
   }
   if (op.viaticos.tipo === "foraneo" && d(op.viaticos.dias).gt(1) && !op.hospedaje.incluye && !op.trabajoEnInstalacionesDisenarte) {
     alertasGenerales.push({ codigo: "SIN_HOSPEDAJE", mensaje: "Proyecto foráneo de más de un día sin hospedaje capturado." });

@@ -41,6 +41,7 @@ export const pasoDeErrorMotor = (codigo: string): number => PASO_DE_ERROR[codigo
 const PASO_DE_ALERTA: Record<string, number> = {
   INSUMO_POR_REVISAR: PASO.levantamiento,
   TRASLADO_EN_CERO: PASO.operacion,
+  ENVIO_SIN_COSTO: PASO.operacion,
   SIN_HOSPEDAJE: PASO.operacion,
   GASOLINA_DESACTUALIZADA: PASO.operacion,
   REVENTA_SIN_VERIFICAR: PASO.reventa,
@@ -55,6 +56,7 @@ export const pasoDeAlerta = (codigo: string): number => PASO_DE_ALERTA[codigo] ?
 export const QUE_HACER_ALERTA: Record<string, string> = {
   INSUMO_POR_REVISAR: "Confirma su costo con el lápiz del catálogo o cambia el insumo.",
   TRASLADO_EN_CERO: "Captura los kilómetros del traslado.",
+  ENVIO_SIN_COSTO: "En Operación captura los km por trayecto y quita “se hace en instalaciones de Diseñarte” si se entrega fuera.",
   SIN_HOSPEDAJE: "Agrega el hospedaje o revisa los días de viáticos.",
   GASOLINA_DESACTUALIZADA: "Actualiza el precio en Catálogo → Parámetros.",
   REVENTA_SIN_VERIFICAR: "Confirma el precio en la fuente y marca “Precio verificado hoy”.",

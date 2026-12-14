@@ -197,6 +197,9 @@ Asistente de 6 pasos: **Datos → Levantamiento y materiales → Maquila → Opc
   pregunta. Al cambiar de paso se guarda lo que falte.
 - Los campos numéricos (inputMode `decimal`, `numeric`, `tel`) no aceptan letras: lo filtra `Input` en
   `src/components/ui` (`limpiarNumero`), en toda la app.
+- **Incluye envío** sin instalación cobra la gasolina (y casetas) de **un viaje redondo** con los km por trayecto; los
+  viáticos se capturan aparte. Si no puede cobrarlo (sin km, o marcado "en instalaciones de Diseñarte") sale la alerta
+  `ENVIO_SIN_COSTO`.
 - Una cotización **nueva empieza sin operación** (sin envío, diseño, instalación ni viáticos); al marcar
   "Incluye instalación" propone 2 personas × 1 día. El precio en vivo muestra **materiales contra operación** y
   avisa cuando la operación pesa más.

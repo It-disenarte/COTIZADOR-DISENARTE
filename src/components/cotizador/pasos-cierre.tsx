@@ -37,7 +37,8 @@ export function PasoOperacion({ borrador, cambiar, snapshot }: Props & { snapsho
     const km = num(op.traslado.kmPorTrayecto);
     if (!precioLitro || rendimiento <= 0 || km <= 0) return null;
 
-    const viajes = op.traslado.modo === "diario" ? num(op.traslado.viajesRedondos) || num(op.instalacion.dias) : 1;
+    const viajes =
+      op.traslado.modo === "diario" ? num(op.traslado.viajesRedondos) || (op.instalacion.incluye ? num(op.instalacion.dias) : 1) : 1;
     if (viajes <= 0) return null;
     const kmTotales = km * 2 * viajes;
     return {
@@ -238,7 +239,7 @@ export function PasoOperacion({ borrador, cambiar, snapshot }: Props & { snapsho
             </div>
             <Campo
               etiqueta="Viajes redondos"
-              ayuda="Vacío = tantos como días de instalación."
+              ayuda="Vacío = tantos como días de instalación (uno si solo es entrega)."
               opcional
             valor={txt(op.traslado.viajesRedondos ?? "")}
               alCambiar={(v) => editarOperacion({ traslado: { ...op.traslado, viajesRedondos: v } })}

@@ -679,3 +679,29 @@ describe("Precio final deseado", () => {
     expect(conObjetivo("").subtotal).toBe("3999.96");
   });
 });
+
+describe("Envío sin instalación", () => {
+  const conEnvio = (cambios: Partial<EntradaCotizacion["operacion"]> = {}, km = "50") => {
+    const entrada = entradaVersa(1);
+    entrada.incluyeEnvio = true;
+    entrada.operacion.trabajoEnInstalacionesDisenarte = false;
+    entrada.operacion.instalacion = { incluye: false, personas: "0", dias: "0", escalaPorPieza: false };
+    entrada.operacion.viaticos = { ...entrada.operacion.viaticos, personas: "0", dias: "0" };
+    entrada.operacion.traslado = { kmPorTrayecto: km, modo: "diario", viajesRedondos: "", rendimientoKmL: "10", casetasPorViaje: "0" };
+    Object.assign(entrada.operacion, cambios);
+    return calcular(entrada, snapshot(RECETA_ROTULACION));
+  };
+  const codigos = (r: ReturnType<typeof calcular>) => r.alertas.map((a) => a.codigo);
+
+  it("cobra la gasolina de un viaje redondo, aunque no haya días de instalación", () => {
+    const resultado = conEnvio();
+    // 50 km × 2 ÷ 10 km/L × $24.50
+    expect(resultado.opciones[0].variantes[0].desglose.gasolina).toBe("245.00");
+    expect(codigos(resultado)).not.toContain("ENVIO_SIN_COSTO");
+  });
+
+  it("si no puede cobrar el viaje, lo avisa en vez de no hacer nada", () => {
+    expect(codigos(conEnvio({}, "0"))).toContain("ENVIO_SIN_COSTO");
+    expect(codigos(conEnvio({ trabajoEnInstalacionesDisenarte: true }))).toContain("ENVIO_SIN_COSTO");
+  });
+});

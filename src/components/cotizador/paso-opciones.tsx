@@ -123,8 +123,8 @@ export function PasoOpciones({ borrador, cambiar, asegurarGuardado, soloOpciones
                 Incluye envío
               </label>
               <p className="mt-1 text-xs text-muted-foreground">
-                Márcalo si se manda el material aunque no haya instalación: así se calculan viáticos, gasolina y
-                casetas del viaje de entrega en el paso de Operación.
+                Márcalo si se manda el material aunque no haya instalación: suma la gasolina de un viaje redondo con los
+                km por trayecto. Las casetas y los viáticos, si aplican, se capturan en el paso de Operación.
               </p>
             </div>
           </CardContent>
