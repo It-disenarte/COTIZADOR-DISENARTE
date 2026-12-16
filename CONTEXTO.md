@@ -214,6 +214,8 @@ Asistente de 6 pasos: **Datos → Levantamiento y materiales → Maquila → Opc
   que solo deben ver el precio): apagado, la tabla del PDF va sin columnas de precio y abajo queda solo el **precio final
   con IVA** (sin subtotal, descuento ni IVA); la hoja de materiales adicionales muestra solo su total, y a la IA de mensajes
   tampoco se le mandan los demás importes. Como cualquier edición, cambiarlo borra la autorización. No aplica a Digitalización.
+- **Mostrar el costo unitario** (segundo interruptor del Resumen, `ajustes.ocultarUnitario`; decisión del dueño, dic. 2026): apagado, la tabla del
+  PDF quita la columna "Costo unitario" y cada concepto muestra solo su subtotal; subtotal, IVA y total siguen. Solo se ofrece con el desglose encendido.
 - **Precio final deseado** (paso Resumen, por opción, sin IVA): si es mayor al calculado, la diferencia se
   reparte entre las filas según lo que pesa cada una (`aplicarPrecioObjetivo` en el motor) y el PDF sale con esos
   precios; los centavos se acomodan en una fila de cantidad 1. Nunca baja el precio (para eso está el descuento). En una venta de pura reventa o maquila

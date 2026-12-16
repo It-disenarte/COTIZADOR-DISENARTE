@@ -366,9 +366,9 @@ describe("Totales en la misma hoja que su tabla", () => {
 });
 
 describe("Solo precio final", () => {
-  async function propuesta(titulo: string, soloPrecioFinal: boolean) {
+  async function propuesta(titulo: string, soloPrecioFinal: boolean, ocultarUnitario = false) {
     const base = cotizacionGandhi(recetaId);
-    const cuerpo = { ...base, titulo, entrada: { ...base.entrada, ajustes: { ...base.entrada.ajustes, soloPrecioFinal } } };
+    const cuerpo = { ...base, titulo, entrada: { ...base.entrada, ajustes: { ...base.entrada.ajustes, soloPrecioFinal, ocultarUnitario } } };
     const creada = await rutaCotizaciones.POST(peticion("/api/cotizaciones", { metodo: "POST", cookie, cuerpo }), undefined);
     const id = (await creada.json()).id;
     await autorizar(id);
@@ -399,6 +399,16 @@ describe("Solo precio final", () => {
     const { texto, resultado } = await propuesta("Con desglose", false);
     const variante = resultado.opciones[0].variantes[0];
     for (const visible of [variante.subtotal, variante.iva, variante.total]) expect(texto).toContain(formatoMoneda(visible));
+    expect(texto).toContain("IVA 16%");
+  });
+
+  it("apagado el costo unitario, la tabla solo lleva el subtotal de cada concepto y los totales siguen", async () => {
+    const { texto, resultado } = await propuesta("Sin unitario", false, true);
+    const variante = resultado.opciones[0].variantes[0];
+    expect(texto).not.toContain("Costo unitario");
+    expect(texto).toContain("Subtotal");
+    expect(texto).toContain(formatoMoneda(variante.filas[0].subtotal));
+    expect(texto).toContain(formatoMoneda(variante.total));
     expect(texto).toContain("IVA 16%");
   });
 });

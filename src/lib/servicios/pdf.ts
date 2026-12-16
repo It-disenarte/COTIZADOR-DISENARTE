@@ -72,6 +72,7 @@ export async function pdfDeCotizacion(
       : null,
     incluyeEnvio: entrada?.incluyeEnvio ?? false,
     soloPrecioFinal: entrada?.ajustes?.soloPrecioFinal ?? false,
+    ocultarUnitario: entrada?.ajustes?.ocultarUnitario ?? false,
     sitio: entrada?.sitio ?? null,
     resultado: exigirResultado(cotizacion) as ResultadoCotizacion,
     imagenes: await imagenesParaPdf(cotizacion.id, entrada?.opciones ?? []),

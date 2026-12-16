@@ -30,6 +30,8 @@ export type DatosPdf = {
   incluyeEnvio: boolean;
   /** El cliente solo ve el precio final con IVA: la tabla va sin precios y no hay subtotal ni IVA. */
   soloPrecioFinal?: boolean;
+  /** Oculta la columna "Costo unitario": cada fila muestra solo su subtotal. */
+  ocultarUnitario?: boolean;
   resultado: ResultadoCotizacion;
   /** Foto de referencia de cada opción, por id de receta. */
   imagenes?: Map<string, ImagenPdf>;
@@ -246,21 +248,22 @@ export function marcoInterior(lienzo: Lienzo, fondo: PDFEmbeddedPage) {
 /** Lo que ocupan los totales y la nota del IVA bajo la tabla, para tablas que no caben en una hoja. */
 const RESERVA_TOTALES = 110;
 
-export const columnasCotizacion = (conPrecios = true): Columna[] => [
+export const columnasCotizacion = (conPrecios = true, conUnitario = true): Columna[] => [
   { titulo: "Cantidad", ancho: 66, alineacion: "centro" },
   { titulo: "Tiempo estimado", ancho: 76, alineacion: "centro" },
   // Sin precios, el alcance ocupa también el ancho de esas dos columnas.
-  { titulo: "Resumen de alcance", ancho: conPrecios ? 190 : 354 },
+  { titulo: "Resumen de alcance", ancho: !conPrecios ? 354 : conUnitario ? 190 : 266 },
   ...(conPrecios
     ? ([
-        { titulo: "Costo unitario", ancho: 76, alineacion: "centro" },
+        ...(conUnitario ? [{ titulo: "Costo unitario", ancho: 76, alineacion: "centro" }] : []),
         { titulo: "Subtotal", ancho: 88, alineacion: "centro" },
       ] as Columna[])
     : []),
 ];
 
 /** Quita las celdas de precio de una fila cuando el cliente solo debe ver el precio final. */
-const celdasVisibles = (datos: DatosPdf, fila: Celda[]) => (datos.soloPrecioFinal ? fila.slice(0, 3) : fila);
+const celdasVisibles = (datos: DatosPdf, fila: Celda[]) =>
+  datos.soloPrecioFinal ? fila.slice(0, 3) : datos.ocultarUnitario ? fila.filter((_, i) => i !== 3) : fila;
 
 /** Una página por opción de material (y por modalidad A/B si aplica). */
 function paginaDeOpcion(
@@ -323,7 +326,7 @@ function paginaDeOpcion(
       ]),
     );
 
-    tabla(lienzo, columnasCotizacion(!datos.soloPrecioFinal), filas, {
+    tabla(lienzo, columnasCotizacion(!datos.soloPrecioFinal, !datos.ocultarUnitario), filas, {
       estilo: "reticula",
       tamano: 8.8,
       alturaMinima: porConcepto ? 48 : 70,
@@ -385,7 +388,7 @@ function materialesAdicionales(lienzo: Lienzo, datos: DatosPdf) {
       );
     }
 
-    tabla(lienzo, columnasCotizacion(!datos.soloPrecioFinal), filas, {
+    tabla(lienzo, columnasCotizacion(!datos.soloPrecioFinal, !datos.ocultarUnitario), filas, {
       estilo: "reticula",
       tamano: 8.8,
       alturaMinima: soloReventa ? 48 : 58,
@@ -450,7 +453,7 @@ function cierreDeCotizacion(lienzo: Lienzo, datos: DatosPdf) {
   lienzo.espacio(4);
   // La tabla va sin IVA y el total con IVA: "Precios sin IVA" a secas se leía como contradicción.
   lienzo.texto(
-    datos.soloPrecioFinal ? "El precio ya incluye IVA." : "Los precios unitarios y subtotales no incluyen IVA; el total ya lo incluye.",
+    datos.soloPrecioFinal ? "El precio ya incluye IVA." : datos.ocultarUnitario ? "Los subtotales no incluyen IVA; el total ya lo incluye." : "Los precios unitarios y subtotales no incluyen IVA; el total ya lo incluye.",
     { tamano: 10 },
   );
 

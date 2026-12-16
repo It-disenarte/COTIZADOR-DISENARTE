@@ -683,6 +683,32 @@ export function PasoResumen({
         </CardContent>
       </Card>
 
+      {!entrada.ajustes.soloPrecioFinal && (
+        <Card>
+          <CardContent className="flex items-start gap-3 pt-6">
+            <Switch
+              id="mostrar-unitario"
+              encendido={!entrada.ajustes.ocultarUnitario}
+              alCambiar={(mostrar) =>
+                cambiar((b) => ({ ...b, entrada: { ...b.entrada, ajustes: { ...b.entrada.ajustes, ocultarUnitario: !mostrar } } }))
+              }
+            />
+            <div className="space-y-1">
+              <Label htmlFor="mostrar-unitario">Mostrar el costo unitario al cliente</Label>
+              <p className="text-sm text-muted-foreground">
+                {entrada.ajustes.ocultarUnitario
+                  ? "Apagado: la tabla del PDF no lleva la columna de costo unitario; cada concepto muestra solo su subtotal."
+                  : "Encendido: la tabla del PDF muestra el costo unitario y el subtotal de cada concepto."}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                El subtotal, el IVA y el total se siguen mostrando. Si lo cambias en una cotización ya autorizada, hay que
+                autorizarla de nuevo.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {resultado.alertas.length > 0 && (
         <Card className="border-accent">
           <CardContent className="space-y-2 pt-6">

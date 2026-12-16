@@ -220,6 +220,7 @@ export type EntradaCotizacion = {
     precioObjetivo?: Numerico | null;
     /** El cliente solo ve el precio final con IVA: sin precios por concepto, subtotal ni IVA. */
     soloPrecioFinal?: boolean;
+    ocultarUnitario?: boolean;
   };
   reventa: { nombre: string; precioReferencia: Numerico; cantidad: Numerico; link?: string | null; verificado: boolean }[];
 };
