@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { UNIDADES_COSTO } from "@/lib/catalogo/constantes";
-import { decimal, decimalOpcional, textoRequerido, Uuid } from "./comunes";
+import { anchoUtilRollo, decimal, decimalOpcional, textoRequerido, Uuid } from "./comunes";
 
 const comunes = {
   // Al aplicar la unidad es obligatoria: sin ella el motor no sabe cómo usar el costo.
   unidadCosto: z.enum(UNIDADES_COSTO, { error: "Elige la unidad de cada renglón que vas a aplicar." }),
-  anchoUtilM: decimalOpcional({ min: 0 }),
+  anchoUtilM: anchoUtilRollo(),
   clave: z.string().trim().min(1).max(400),
   otrosCostos: z.boolean().optional(),
 };

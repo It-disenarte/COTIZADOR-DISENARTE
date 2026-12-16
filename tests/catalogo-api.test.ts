@@ -188,6 +188,19 @@ describe("Edición del catálogo por agente_admin", () => {
     expect(insumo).toMatchObject({ costo: "123.4567", unidadCosto: "m2", archivado: false });
   });
 
+  it("no deja guardar un ancho útil de 50 m (el largo del rollo capturado en el ancho)", async () => {
+    const res = await rutaInsumos.POST(
+      peticion("/api/insumos", {
+        metodo: "POST",
+        cookie: cookieAgente,
+        cuerpo: { ...insumoValido, nombre: "Lona mal capturada", unidadCosto: "ml", costo: "28", anchoUtilM: "50" },
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(await res.json())).toContain("no lo largo");
+  });
+
   it("un insumo creado desde el cotizador queda listo para cotizar, con su nombre para el cliente", async () => {
     const res = await rutaInsumos.POST(
       peticion("/api/insumos", {

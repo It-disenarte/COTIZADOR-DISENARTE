@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { COBROS_DIGITALES, UNIDADES_COSTO, ZONAS } from "@/lib/catalogo/constantes";
-import { decimalOpcional, textoOpcional, textoRequerido, Uuid } from "./comunes";
+import { anchoUtilRollo, decimalOpcional, textoOpcional, textoRequerido, Uuid } from "./comunes";
 
 // Insumos ------------------------------------------------------------------------------------
 
@@ -10,7 +10,7 @@ const camposInsumo = {
   categoria: textoRequerido(100, "Escribe la categoría."),
   unidadCosto: z.preprocess((v) => (v === "" ? null : v), z.enum(UNIDADES_COSTO).nullable()),
   costo: decimalOpcional({ min: 0 }),
-  anchoUtilM: decimalOpcional({ min: 0 }),
+  anchoUtilM: anchoUtilRollo(),
   areaLaminaM2: decimalOpcional({ min: 0 }),
   largoRolloM: decimalOpcional({ min: 0 }),
   fuente: textoOpcional(1000),
